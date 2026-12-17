@@ -38,8 +38,14 @@ function mount() {
       display:block; margin:0; width:min(350px, calc(100vw - 20px)); padding:18px;
       position:fixed; z-index:1; box-sizing:border-box; max-height:calc(100vh - 24px);
       overflow:auto; background:var(--bg1_float, Canvas); color:var(--text1, CanvasText); border:1px solid var(--line);
-      border-radius:8px; box-shadow:0 0 30px #0000001a; overscroll-behavior:contain; }
-    #sheet[hidden] { display:none; }
+      border-radius:8px; box-shadow:0 0 30px #0000001a; overscroll-behavior:contain;
+      opacity:1; transform:translate3d(0,0,0); visibility:visible;
+      transition:opacity .3s ease, transform .3s ease, visibility 0s; }
+    #sheet[inert] { opacity:0; transform:translate3d(0,-5px,0); pointer-events:none;
+      visibility:hidden; transition-delay:0s, 0s, .3s; }
+    @media (prefers-reduced-motion: reduce) {
+      #sheet, #sheet[inert] { transition:none; transform:none; }
+    }
     .brand { margin:0 0 14px; justify-content:flex-start; color:var(--accent); font-weight:650; }
     #close { background:transparent; padding:2px 6px; font-size:20px; line-height:1; color:var(--text2, inherit); }
     #version { color:var(--text3, #9499a0); opacity:1; font-size:12px; }
@@ -50,7 +56,7 @@ function mount() {
     input:not([type=checkbox]) { color:CanvasText; }
     li { list-style:none; }
   </style>
-  <section id="sheet" role="dialog" aria-label="BiliMute 不看" hidden>
+  <section id="sheet" role="dialog" aria-label="BiliMute 不看" inert>
     <div class="brand">${symbol}BiliMute
       <span id="version"></span><button id="close" aria-label="关闭">×</button>
     </div>
@@ -73,7 +79,7 @@ function mount() {
   const button = launcher.querySelector("button");
 
   function position() {
-    if (sheet.hidden) return;
+    if (sheet.hasAttribute("inert")) return;
     const rect = launcher.getBoundingClientRect();
     sheet.style.left = Math.max(10, Math.min(innerWidth - sheet.offsetWidth - 10,
       rect.right - sheet.offsetWidth + 24)) + "px";
@@ -114,22 +120,22 @@ function mount() {
   function close() {
     clearTimeout(timer);
     clicked = false;
-    sheet.hidden = true;
+    sheet.setAttribute("inert", "");
     button.setAttribute("aria-expanded","false");
   }
   function open() {
     clearTimeout(timer);
-    if (!sheet.hidden) return;
+    if (!sheet.hasAttribute("inert")) return;
     if (sync) sync();
     else sync = mountPopup(root, local, assets.version);
-    sheet.hidden = false;
+    sheet.removeAttribute("inert");
     button.setAttribute("aria-expanded","true");
     position();
   }
   function leave(event) {
     if (event.pointerType !== "mouse") return;
     clearTimeout(timer);
-    if (sheet.hidden) return;
+    if (sheet.hasAttribute("inert")) return;
     timer = setTimeout(() => {
       // Keep the panel open while typing or selecting a backup.
       if (!root.activeElement?.matches("input:not([type=checkbox]), textarea")) close();
@@ -138,13 +144,16 @@ function mount() {
   launcher.addEventListener("pointerenter", event => {
     if (event.pointerType !== "mouse") return;
     clearTimeout(timer);
-    if (sheet.hidden) timer = setTimeout(open, 180);
+    if (!sheet.hasAttribute("inert")) return;
+    // Reverse an in-flight fade immediately instead of waiting for a second hover.
+    if (sheet.getAnimations?.().some(animation => animation.transitionProperty === "opacity")) open();
+    else timer = setTimeout(open, 180);
   });
   sheet.addEventListener("pointerenter", () => clearTimeout(timer));
   launcher.addEventListener("pointerleave", leave);
   sheet.addEventListener("pointerleave", leave);
   button.onclick = () => {
-    if (clicked && !sheet.hidden) return close();
+    if (clicked && !sheet.hasAttribute("inert")) return close();
     open();
     clicked = true;
     root.querySelector("#source").focus();
@@ -164,7 +173,7 @@ function mount() {
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(position).observe(sheet);
   function syncTabs() {
     refresh();
-    if (!sheet.hidden) sync?.();
+    if (!sheet.hasAttribute("inert")) sync?.();
   }
   window.addEventListener("focus",syncTabs);
   document.addEventListener("visibilitychange", () => {
