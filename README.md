@@ -2,12 +2,12 @@
 
 macOS Safari Web Extension，目标测试环境为 Safari 18.6。打开工具栏里的「静音关注」，输入正整数 UID 或个人空间链接（如 https://space.bilibili.com/42/dynamic），点击「添加」即可静音并查询昵称。暂停会保留名单，移除只删除对应记录。无需为扩展登录。
 
-测试版在 HTTPS 的 bilibili.com 及其子域名运行，过滤顶部动态预览。仅在 t.bilibili.com 额外过滤动态列表、关注头像及正在直播列表。扩展没有后台服务，不修改关注关系。名单、昵称、备注和开关保存在 browser.storage.local，使用同一份扩展存储的 B 站账号共用名单。页面可以观察到哪些卡片被隐藏。
+扩展在 HTTPS 的 bilibili.com 及其子域名运行，过滤顶部动态预览。仅在 t.bilibili.com 额外过滤动态列表、关注头像及正在直播列表。扩展没有后台服务，不修改关注关系。名单、昵称、备注和开关保存在 browser.storage.local，使用同一份扩展存储的 B 站账号共用名单。页面可以观察到哪些卡片被隐藏。
 
 ## 在本机试用
 
 1. 在 Safari 设置 → 高级中启用「显示网页开发者功能」。
-2. 在 Safari 设置 → 开发者中选择「添加临时扩展」（Add Temporary Extension），按系统提示认证，选取开发工作树的 extension 文件夹或 dist/BiliMute-BETA.zip。
+2. 在 Safari 设置 → 开发者中选择「添加临时扩展」（Add Temporary Extension），按系统提示认证，选取main 分支的 extension 文件夹或 dist/BiliMute.zip。
 3. 在「扩展」中启用 BiliMute，允许访问要测试的站点，例如 www.bilibili.com 和 t.bilibili.com，再刷新对应标签页。修改源码后可重新载入文件夹扩展并刷新页面。
 
 [Safari 18.4 起支持临时加载](https://webkit.org/blog/16574/)。按 [Apple 测试说明](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)，退出 Safari 或经过 24 小时后，临时扩展会被移除。不要用临时安装验证跨重启持久化。
@@ -16,7 +16,7 @@ macOS Safari Web Extension，目标测试环境为 Safari 18.6。打开工具栏
 
 扩展源码可直接加载，不依赖 npm 包。macOS 在项目目录运行 `sh build.sh` 生成并校验 ZIP。开发测试使用 Node.js 22 或 24，运行 `npm ci` 和 `npm test`，jsdom 仅用于测试。
 
-跨重启测试需完整 Xcode，选择其开发工具后在项目根目录运行
+如需用 Apple 官方打包工具生成工程，请安装完整 Xcode，选择其开发工具后在项目根目录运行
 
 ```sh
 xcrun safari-web-extension-packager "$PWD/extension" --macos-only --app-name BiliMute
@@ -24,7 +24,7 @@ xcrun safari-web-extension-packager "$PWD/extension" --macos-only --app-name Bil
 
 旧版 Xcode 的工具名为 safari-web-extension-converter。按 [Apple 打包说明](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) 生成工程，在 Xcode 为宿主和扩展配置签名团队与唯一标识，选择 My Mac 运行宿主应用，再在 Safari 设置中启用扩展并授权动态页。保持相同的扩展标识和安装，避免同时加载临时版。ZIP 中只有 Web Extension 资源，不含已签名的应用。
 
-## 0.1.3 测试版 · 编辑名单和查询昵称
+## 0.2.0 · 编辑名单和查询昵称
 
 - 勾选名单中的 UP 主即可静音。取消勾选后恢复显示，保留记录和备注。总开关暂停期间不执行过滤，重新启用后沿用每人的勾选状态。顶部的动态角标选项仍然对全部人有效。
 - 点击「编辑」修改或清空备注，也可「刷新昵称」。旧名单默认勾选并保留备注。不会批量查询旧名单。
@@ -33,9 +33,9 @@ xcrun safari-web-extension-packager "$PWD/extension" --macos-only --app-name Bil
 
 ## 全局静音
 
-在 Safari 扩展设置里找「测试版 · BiliMute 全局静音」，工具栏图标是烧瓶，弹窗顶部有橙色测试版横幅和版本号。
+main 存放正式版，工具栏图标是静音铃铛。develop 用于开发，测试版使用橙色烧瓶。发布时使用版本标签记录对应源码。
 
-这是 feature/global-mute 分支的测试包，稳定版仍为 v0.1.0。测试时先停用旧版，保留原安装。新加载的临时扩展可能有独立存储，请先添加一位有近期更新的 UP 主。结束后停用测试版，重新启用原版并刷新页面。无需修改源码。
+切换版本前先记录现有名单，停用旧版并保留原安装。不同安装可能有独立存储，名单不会自动跨版本迁移。
 
 - 在首页、视频页和空间页悬停顶部「动态」，确认静音对象的视频、专栏更新和可识别的直播入口消失。重复开关悬浮窗、滚动加载，确认其他作者及页面正文正常。
 - 在动态页检查关注头像、正在直播列表及原有信息流。「全部动态」应保留。暂停、恢复、移除后再次检查。
