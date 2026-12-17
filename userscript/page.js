@@ -28,8 +28,8 @@ function mount() {
   const root = host.attachShadow({mode:"closed"});
   const symbol = `<svg class="trigger-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"
           fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="9.8"/>
-        <path d="M5.07 5.07 18.93 18.93"/>
+        <circle cx="12" cy="12" r="9.2"/>
+        <path d="M7.8 7.8 16.2 16.2"/>
       </svg>`;
   root.innerHTML = `<style>
     ${assets.css}
@@ -82,7 +82,7 @@ function mount() {
       if (launcher.nextElementSibling !== anchor) anchor.before(launcher);
       launcher.removeAttribute("data-float");
       launcher.className = "right-entry__item";
-      launcher.removeAttribute("style");
+      launcher.style.cssText = "display:flex;justify-content:center;align-items:center";
     } else if (!launcher.isConnected || !launcher.hasAttribute("data-float")) {
       launcher.className = "";
       launcher.dataset.float = "";

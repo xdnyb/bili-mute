@@ -94,10 +94,11 @@ function createRow(uid) {
 }
 
 function render() {
-  $("#hideLive").disabled = toggle.disabled = $("#hideBadge").disabled = $("form button").disabled = false;
-  toggle.checked = settings.enabled;
-  $("#hideLive").checked = settings.hideLive;
-  $("#hideBadge").checked = settings.hideBadge;
+  $("form button").disabled = false;
+  for (const [input, key] of switches) {
+    input.disabled = false;
+    input.checked = settings[key];
+  }
   $("#state").textContent = settings.enabled ? "已启用" : "已暂停";
   $("#count").textContent = settings.users.size;
   const list = $("ul");
@@ -119,7 +120,8 @@ function render() {
   }
 }
 
-for (const [input, key] of [[toggle, "enabled"], [$("#hideBadge"), "hideBadge"], [$("#hideLive"), "hideLive"]]) {
+const switches = ["enabled", "hideBadge", "hideLive", "hideHomeLive"].map(key => [$("#" + key), key]);
+for (const [input, key] of switches) {
   input.onchange = () => {
     const value = input.checked;
     update(() => storage.set({[key]: value}));

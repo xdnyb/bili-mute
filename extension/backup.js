@@ -2,6 +2,7 @@
 function encodeBackup(settings) {
   return JSON.stringify({
     format: "BiliMute/1", enabled: settings.enabled, hideBadge: settings.hideBadge, hideLive: settings.hideLive,
+    hideHomeLive: settings.hideHomeLive,
     users: Array.from(settings.users, ([uid, user]) => ({uid, ...user}))
   }, null, 2);
 }
@@ -22,6 +23,7 @@ function importBackup(text, settings) {
       data.enabled = backup.enabled;
       data.hideBadge = backup.hideBadge;
       data.hideLive = backup.hideLive === true;
+      if (typeof backup.hideHomeLive === "boolean") data.hideHomeLive = backup.hideHomeLive;
     }
   } else {
     const copied = [...source.matchAll(/\bUID[ \t]+(\d{1,20})\b([ \t]*·[ \t]*未静音)?/gi)];

@@ -208,3 +208,33 @@ test("stale or mismatched live room lookup never hides another author",async()=>
   assert.ok(!tile.hasAttribute("data-bilimute-hidden"));
   w.close();
 });
+
+test("home live recommendations stay hidden independently from other followed live creators", async () => {
+  const db={"bilimute.settings.v1":{"uid:42":""}};
+  const {w,launch,$}=openPage(db,"www.bilibili.com");
+  const muted=livePanel(w);
+  muted.__vnode={el:muted,key:42};
+  const other=muted.cloneNode(true);
+  other.__vnode={el:other,key:99};
+  muted.after(other);
+  await tick();
+  const shown=el=>w.getComputedStyle(el).display!=="none";
+  assert.ok(!shown(muted) && shown(other));
+  assert.ok(shown(w.document.querySelector(".dynamic-header")));
+  w.document.body.insertAdjacentHTML("beforeend",`
+    <main class="bili-feed4-layout">
+      <div class="feed-card"><div class="bili-feed-card"><div class="bili-live-card"></div></div></div>
+      <div class="feed-card"><div class="bili-feed-card"><div class="bili-video-card">直播回放</div></div></div>
+    </main>`);
+  const [cell,video]=w.document.querySelectorAll(".feed-card");
+  assert.ok(!shown(cell) && shown(video));
+  launch();
+  await tick();
+  assert.equal($("#hideHomeLive").checked,true);
+  assert.equal($("#hideLive").checked,false);
+  $("#hideHomeLive").click();
+  await tick();
+  assert.ok(shown(cell) && shown(other) && !shown(muted));
+  assert.equal(db["bilimute.settings.v1"].hideHomeLive,false);
+  w.close();
+});

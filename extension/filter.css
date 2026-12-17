@@ -10,3 +10,9 @@ html[data-bilimute-live] .dynamic-panel-popover .living-up-list,
 html[data-bilimute-live] .dynamic-panel-popover .dynamic-header:has(+ .living-up-list) {
   display: none !important;
 }
+
+/* Remove the outer grid cell, including asynchronously inserted live cards. */
+html[data-bilimute-home-live] .bili-feed4-layout .feed-card:has(.bili-live-card),
+html[data-bilimute-home-live] .bili-feed4-layout .bili-feed-card:has(.bili-live-card) {
+  display: none !important;
+}

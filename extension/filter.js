@@ -139,6 +139,8 @@ function startFilter(storage) {
     if (settings.enabled) {
       for (const [uid, user] of settings.users) if (user.muted) muted.add(uid);
     }
+    const home = location.hostname === "www.bilibili.com" && location.pathname === "/";
+    document.documentElement?.toggleAttribute("data-bilimute-home-live", home && settings.enabled && settings.hideHomeLive);
     hideLive = settings.enabled && settings.hideLive;
     document.documentElement?.toggleAttribute("data-bilimute-live", hideLive);
     document.documentElement?.toggleAttribute("data-bilimute-badge", settings.enabled && settings.hideBadge);
