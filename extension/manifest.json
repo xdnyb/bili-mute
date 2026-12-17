@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "BiliMute · 静音关注",
+  "version": "0.1.0",
+  "description": "只在 B 站动态页隐藏指定 UP 主发布的动态，保留关注关系。",
+  "permissions": ["storage"],
+  "action": {"default_popup": "popup.html", "default_title": "静音关注"},
+  "content_scripts": [
+    {
+      "matches": ["https://t.bilibili.com/*"],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "js": ["author.js"]
+    },
+    {
+      "matches": ["https://t.bilibili.com/*"],
+      "run_at": "document_start",
+      "js": ["common.js", "filter.js"],
+      "css": ["filter.css"]
+    }
+  ]
+}

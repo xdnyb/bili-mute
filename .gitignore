@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.DS_Store
+
+*需求文档*.md

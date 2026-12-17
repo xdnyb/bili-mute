@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>BiliMute 静音关注</title>
+<link rel="stylesheet" href="popup.css">
+<header>
+  <h1>静音关注</h1>
+  <label><span id="state">加载中</span><input type="checkbox" id="enabled" role="switch" aria-label="启用静音" disabled></label>
+</header>
+<p>仅隐藏动态页的内容，保留关注关系。</p>
+<form>
+  <input id="source" aria-label="UID 或个人空间链接" placeholder="输入 UID 或粘贴个人空间链接" autocomplete="off" required>
+  <div><input id="note" aria-label="备注" maxlength="50" placeholder="备注（选填）"><button disabled>添加</button></div>
+</form>
+<p id="status" role="status"></p>
+<h2>静音名单 <span id="count"></span></h2>
+<ul></ul>
+<script src="common.js"></script>
+<script src="popup.js"></script>
+</html>

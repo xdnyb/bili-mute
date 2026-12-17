@@ -1,0 +1,24 @@
+:root { color-scheme: light dark; font: 14px -apple-system, sans-serif; --line: #8884; }
+body { width: 312px; margin: 18px; }
+header, label, div, li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+h1 { font-size: 19px; margin: 0; }
+h2 { font-size: 14px; margin: 16px 0 6px; }
+p, small, label, #count { font-size: 12px; opacity: .75; }
+p { margin: 6px 0 15px; }
+input, button { font: inherit; border-radius: 8px; padding: 8px 10px; }
+input { box-sizing: border-box; width: 100%; border: 1px solid var(--line); background: transparent; }
+#enabled { appearance: none; width: 34px; padding: 2px; margin: 0; border: none; background: #8889; cursor: pointer; }
+#enabled::before { content: ""; display: block; background: white; width: 16px; height: 16px; border-radius: 50%; }
+#enabled:checked::before { transform: translateX(14px); }
+button, #enabled:checked { background: #007a91; color: white; }
+button { border: none; cursor: pointer; flex: none; padding-inline: 16px; }
+button:hover { filter: brightness(1.15); }
+button:disabled { opacity: .5; }
+div { margin-top: 8px; }
+#status { color: #d34a59; opacity: 1; }
+#status:empty { display: none; }
+ul { margin: 0; padding: 0; max-height: 260px; overflow: auto; }
+li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+li button { color: inherit; background: #8882; font-size: 12px; padding: 5px 9px; }
+small { display: block; }
+ul:empty::after { content: "还没有静音的 UP 主"; display: block; text-align: center; padding: 20px; opacity: .65; }
