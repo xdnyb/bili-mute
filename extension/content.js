@@ -1,0 +1,1 @@
+startFilter(browser.storage);

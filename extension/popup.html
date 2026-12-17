@@ -18,6 +18,13 @@
 <h2>静音名单 <span id="count"></span></h2>
 <p class="hint">勾选即静音，取消勾选保留记录。</p>
 <ul></ul>
+<details>
+  <summary>导入 / 导出名单</summary>
+  <small>粘贴备份、旧版名单或每行一个 UID。已有记录保留。</small>
+  <textarea aria-label="名单备份" rows="4" placeholder="仅在本机处理，请妥善保存"></textarea>
+  <div><button id="importList">合并导入</button><button id="exportList">导出并选中</button></div>
+  <small id="transfer" role="status"></small>
+</details>
 <template id="row">
   <li>
     <div class="person">
@@ -35,5 +42,7 @@
   </li>
 </template>
 <script src="common.js"></script>
+<script src="backup.js"></script>
 <script src="popup.js"></script>
 </html>
+<script src="start.js"></script>

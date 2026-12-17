@@ -37,3 +37,9 @@ li { display: block; }
 .editor { display: flex; gap: 8px; margin: 10px 0 6px; }
 .editor button { background: #007a91; color: white; }
 .beta img { background: white; border-radius: 6px; padding: 3px; }
+details { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 8px; }
+summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+details small { margin-top: 6px; }
+textarea { display: block; margin-top: 8px; width: 100%; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--line); padding: 8px; resize: vertical; }
+details button { font-size: 13px; }
+#exportList { background: #8882; color: inherit; }

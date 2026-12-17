@@ -18,11 +18,12 @@ function setup(data = {}, popup = false, url = "https://t.bilibili.com/") {
   w.browser = {runtime: {getManifest: () => JSON.parse(file("manifest.json"))}, storage: {local, onChanged: {addListener(fn) { notify = fn; }}}};
   const run = name => w.eval(file(name + ".js"));
   run("common");
-  if (popup) run("popup");
+  if (popup) { run("backup"); run("popup"); run("start"); }
   else {
     w.document.head.appendChild(w.document.createElement("style")).textContent = file("filter.css");
     run("author");
     run("filter");
+    run("content");
   }
   return {w, local, $: sel => w.document.querySelector(sel)};
 }

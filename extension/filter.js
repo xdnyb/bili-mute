@@ -1,4 +1,4 @@
-(() => {
+function startFilter(storage) {
   const feed = ".bili-dyn-list__item";
   const up = ".bili-dyn-up-list__item";
   const live = ".bili-dyn-live-users__container";
@@ -84,7 +84,7 @@
     const current = ++generation;
     let settings;
     try {
-      settings = readSettings(await browser.storage.local.get(null));
+      settings = readSettings(await storage.local.get(null));
     } catch {
       settings = { enabled: false };
     }
@@ -101,9 +101,10 @@
     document.querySelectorAll(tracked).forEach(card => apply(card));
   }
 
-  browser.storage.onChanged.addListener((changes, area) => {
+  storage.onChanged.addListener((changes, area) => {
     if (area === "local" && Object.keys(changes).some(key => !key.startsWith("name:"))) refresh();
   });
   window.addEventListener("pageshow", refresh);
   refresh();
-})();
+  return refresh;
+}
