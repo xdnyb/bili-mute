@@ -5,9 +5,9 @@ const {JSDOM} = require("jsdom");
 const file = name => readFileSync("extension/" + name, "utf8");
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function setup(data = {}, popup = false) {
+function setup(data = {}, popup = false, url = "https://t.bilibili.com/") {
   const {window: w} = new JSDOM(popup ? file("popup.html") : "<main></main>", {
-    runScripts: "outside-only", url: "https://t.bilibili.com/"
+    runScripts: "outside-only", url
   });
   let notify = () => {};
   const local = {
@@ -107,4 +107,105 @@ test("popup stores literal notes, rejects duplicates, persists switch and remove
   reopened.$("li button").click();
   await tick();
   assert.deepEqual(data,{enabled:false});
+});
+
+const preview = `
+  <a data-mod="top_right_bar_window_dynamic" data-idx="content" href="//www.bilibili.com/video/BV1">
+    <div class="header-dynamic-list-item">
+      <div class="dynamic-info-content">视频</div>
+    </div>
+  </a>`;
+
+// Vue creates nested anchors via DOM APIs. HTML parsers would split them.
+function video(w, uid) {
+  const container = w.document.createElement("div");
+  container.innerHTML = preview;
+  const row = container.firstElementChild;
+  const link = w.document.createElement("a");
+  link.className = "header-dynamic-avatar";
+  link.href = "//space.bilibili.com/" + uid + "/dynamic";
+  row.firstElementChild.append(link);
+  return row;
+}
+
+test("home hover preview filters outer links, leaves recommendations and ambiguous entries", async () => {
+  const {w,local,$} = setup({"uid:42":""}, false, "https://www.bilibili.com/");
+  await tick();
+  const panel = w.document.createElement("div");
+  panel.className = "dynamic-panel-popover";
+  const muted = video(w,42), other = video(w,99), outside = video(w,42);
+  const hidden = el => el.hasAttribute("data-bilimute-hidden");
+  const unknown = video(w,42);
+  unknown.querySelector("a").href = "https://www.bilibili.com/bangumi/play/ep42";
+  const recommendation = card(w,42);
+  panel.append(muted,other,unknown);
+  $("main").append(outside,panel,recommendation);
+  await tick();
+  assert.deepEqual([muted,other,outside,unknown,recommendation].map(hidden),[true,false,false,false,false]);
+  assert.equal(w.getComputedStyle(muted).display, "none");
+  other.querySelector("a").href = "https://space.bilibili.com/42";
+  muted.querySelector("a").href = "https://space.bilibili.com/99";
+  await tick();
+  assert.deepEqual([muted,other].map(hidden),[false,true]);
+  other.firstElementChild.__vueParentComponent = {type:{name:"ListItem"},props:{uid:13}};
+  other.append("changed");
+  await tick();
+  assert.ok(!hidden(other));
+  const next = video(w,42);
+  panel.replaceChildren(next);
+  await tick();
+  assert.ok(hidden(next));
+  await local.set({enabled:false});
+  await tick();
+  assert.ok(!hidden(next));
+});
+
+test("live preview uses author key, never room number, and only inside the panel", async () => {
+  const {w,$} = setup({"uid:42":""},false,"https://space.bilibili.com/42");
+  $("main").innerHTML = '<div class="dynamic-panel-popover"><div class="living-up-list"></div></div>';
+  const rows = [42,99,null].map(key => {
+    const el = w.document.createElement("a");
+    el.className = "up-item";
+    el.dataset.mod = "top_right_bar_window_dynamic";
+    el.dataset.idx = "content";
+    el.href = "https://live.bilibili.com/42";
+    if (key) el.__vnode = {key,el,dirs:[{value:{msg:{up_mid:key}}}]};
+    $(".living-up-list").append(el);
+    return el;
+  });
+  await tick();
+  assert.deepEqual(rows.map(el=>el.hasAttribute("data-bilimute-hidden")),[true,false,false]);
+});
+
+test("delayed UP metadata and followed live list respect the same switch", async () => {
+  const {$,local} = setup({"uid:42":""});
+  $("main").innerHTML = '<div class="bili-dyn-up-list__item"><div class="all"></div></div><div class="bili-dyn-up-list__item" id="up"></div><div class="bili-dyn-live-users__container"><div class="bili-dyn-live-users__item__face"></div></div>';
+  $(".bili-dyn-live-users__item__face")._profile = {uid:42};
+  await tick();
+  assert.equal($(".bili-dyn-live-users__container").hasAttribute("data-bilimute-hidden"),true);
+  $("#up").$log = {click:{name:"up_list.item.click",value:{mid:42}}};
+  await new Promise(resolve=>setTimeout(resolve,80));
+  assert.equal($("#up").hasAttribute("data-bilimute-hidden"),true);
+  assert.equal($(".all").parentElement.hasAttribute("data-bilimute-hidden"),false);
+  await local.remove("uid:42");
+  await tick();
+  assert.equal($("[data-bilimute-hidden]"),null);
+});
+
+test("badge is opt-in, independent of list, and never affects messages",async () => {
+  const data = {};
+  const popup = setup(data,true);
+  await tick();
+  assert.equal(popup.$("#hideBadge").checked,false);
+  popup.$("#hideBadge").click();
+  await tick();
+  assert.equal(data.hideBadge,true);
+  const {w,local,$} = setup(data);
+  $("main").innerHTML = '<div class="dynamic-entry"><div class="trigger-icon-wrap"><div class="red-num">3</div><div class="red-point"></div></div></div><div class="red-num" id="messages">2</div>';
+  await tick();
+  const display = selector => w.getComputedStyle($(selector)).display;
+  assert.deepEqual([".red-num",".red-point","#messages"].map(display),["none","none","block"]);
+  await local.set({enabled:false});
+  await tick();
+  assert.equal(display(".red-num"),"block");
 });

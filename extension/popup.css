@@ -22,3 +22,5 @@ li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere
 li button { color: inherit; background: #8882; font-size: 12px; padding: 5px 9px; }
 small { display: block; }
 ul:empty::after { content: "还没有静音的 UP 主"; display: block; text-align: center; padding: 20px; opacity: .65; }
+.badge { justify-content: flex-start; margin-bottom: 14px; opacity: 1; }
+#hideBadge { width: auto; margin: 0; accent-color: #007a91; }

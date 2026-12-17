@@ -7,6 +7,7 @@ let settings;
 
 function render() {
   toggle.checked = settings.enabled;
+  $("#hideBadge").checked = settings.hideBadge;
   $("#state").textContent = settings.enabled ? "已启用" : "已暂停";
   $("#count").textContent = settings.users.size;
   const list = $("ul");
@@ -43,6 +44,7 @@ async function update(write) {
   }
 }
 
+$("#hideBadge").onchange = event => update(() => storage.set({ hideBadge: event.target.checked }));
 toggle.onchange = () => update(() => storage.set({ enabled: toggle.checked }));
 form.onsubmit = event => {
   event.preventDefault();

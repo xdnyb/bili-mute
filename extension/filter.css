@@ -1,1 +1,4 @@
-.bili-dyn-list__item[data-bilimute-hidden] { display: none !important; }
+[data-bilimute-hidden],
+html[data-bilimute-badge] .dynamic-entry .trigger-icon-wrap > :is(.red-num, .red-point) {
+  display: none !important;
+}
