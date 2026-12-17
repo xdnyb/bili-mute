@@ -24,7 +24,8 @@ const resources = {
     .replace("全局静音", "不看")
     .replace("静音名单", "管理名单")
     .replace("勾选即静音，取消勾选保留记录。", "勾选后隐藏更新，保留关注关系。"),
-  css: read("popup.css").replace(":root {",":host {").replace("body {","#sheet {"),
+  css: read("popup.css").replace(":root {",":host {").replace("body {","#sheet {")
+    .replaceAll("#007a91", "var(--accent)"),
   filterCSS: read("filter.css")
 };
 bundle("BiliMute", "不看 · 名单管理与动态过滤，请同时启用 BiliMute-Author。",

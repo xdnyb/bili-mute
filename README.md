@@ -4,11 +4,11 @@ macOS Safari Web Extension，目标测试环境为 Safari 18.6。打开工具栏
 
 测试版在 HTTPS 的 bilibili.com 及其子域名运行，过滤顶部动态预览。仅在 t.bilibili.com 额外过滤动态列表、关注头像及正在直播列表。扩展没有后台服务，不修改关注关系。名单、昵称、备注和开关保存在 browser.storage.local，使用同一份扩展存储的 B 站账号共用名单。页面可以观察到哪些卡片被隐藏。
 
-## Safari 日常使用 · Userscripts 版（0.2.6 测试）
+## Safari 日常使用 · Userscripts 版（0.2.7 测试）
 
 1. 安装 [Userscripts](https://apps.apple.com/cn/app/userscripts/id1463298887)，打开应用。若已有脚本目录，复制 dist/Userscripts 中的两个 .user.js 文件到该目录。首次使用也可以直接把这个文件夹设为脚本目录。保持文件名不变，更新时在原位置替换。无需允许未签名的扩展。
 2. 在 Safari 设置 → 扩展启用 Userscripts，允许它访问要使用的 B 站站点，例如 www.bilibili.com、t.bilibili.com 和 space.bilibili.com。确认 Userscripts 面板里的 BiliMute 和 BiliMute-Author 均已启用。先记录原名单，停用旧 BiliMute，刷新已打开的网页。
-3. 在 B 站顶部投稿按钮旁找「不看」圆圈斜杠按钮。没有导航栏时使用右侧浮动按钮。点击管理名单，按 Esc 或点页面空白处关闭。不同标签页在重新获得焦点时读取最新设置。
+3. 在 B 站顶部投稿按钮旁找「不看」圆圈斜杠按钮。没有导航栏时使用右侧浮动按钮。悬停展开名单，点击可直接输入 UID。移出面板时自动收起，编辑中保持打开，按 Esc 或点页面空白处关闭。不同标签页在重新获得焦点时读取最新设置。
 4. 迁移时可把每行一个 UID、空间链接、或含 UID 标记的旧版名单文本粘贴到「导入 / 导出名单」并合并导入。旧版文本只提取 UID 和紧跟其后的未静音标记，请核对结果，备注和昵称需另行补充。不要卸载旧版直到确认迁移成功。
 5. 新版支持完整备份。点击「导出并选中」，按 ⌘C 保存到自己的文本文件。导入备份保留已有条目，仅空名单恢复全局开关。名单和备注不应提交到仓库。
 
@@ -50,7 +50,7 @@ xcrun safari-web-extension-packager "$PWD/extension" --macos-only --app-name Bil
 
 旧版 Xcode 的工具名为 safari-web-extension-converter。按 [Apple 打包说明](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) 生成工程，在 Xcode 为宿主和扩展配置签名团队与唯一标识，选择 My Mac 运行宿主应用，再在 Safari 设置中启用扩展并授权动态页。保持相同的扩展标识和安装，避免同时加载临时版。ZIP 中只有 Web Extension 资源，不含已签名的应用。
 
-## 0.2.6 测试版 · 编辑名单和查询昵称
+## 0.2.7 测试版 · 编辑名单和查询昵称
 
 - 勾选名单中的 UP 主即可静音。取消勾选后恢复显示，保留记录和备注。总开关暂停期间不执行过滤，重新启用后沿用每人的勾选状态。顶部的动态角标选项仍然对全部人有效。
 - 点击「编辑」修改或清空备注，也可「刷新昵称」。旧名单默认勾选并保留备注。不会批量查询旧名单。

@@ -34,14 +34,19 @@ function mount() {
   root.innerHTML = `<style>
     ${assets.css}
     :host { font:14px -apple-system,sans-serif; color-scheme:light dark; }
-    #sheet { display:block; margin:0; width:min(350px, calc(100vw - 20px)); padding:18px;
+    #sheet { --accent:var(--brand_blue, #00aeec); --line:var(--line_regular, #e3e5e7);
+      display:block; margin:0; width:min(350px, calc(100vw - 20px)); padding:18px;
       position:fixed; z-index:1; box-sizing:border-box; max-height:calc(100vh - 24px);
-      overflow:auto; background:Canvas; color:CanvasText; border:1px solid var(--line);
-      border-radius:16px; box-shadow:0 12px 44px #001d3433; overscroll-behavior:contain; }
+      overflow:auto; background:var(--bg1_float, Canvas); color:var(--text1, CanvasText); border:1px solid var(--line);
+      border-radius:8px; box-shadow:0 0 30px #0000001a; overscroll-behavior:contain; }
     #sheet[hidden] { display:none; }
-    .brand { margin:0 0 14px; justify-content:flex-start; color:#008dbc; font-weight:650; }
-    #close { background:transparent; padding:2px 6px; font-size:20px; line-height:1; color:CanvasText; }
-    #version { opacity:.8; font-size:12px; }
+    .brand { margin:0 0 14px; justify-content:flex-start; color:var(--accent); font-weight:650; }
+    #close { background:transparent; padding:2px 6px; font-size:20px; line-height:1; color:var(--text2, inherit); }
+    #version { color:var(--text3, #9499a0); opacity:1; font-size:12px; }
+    header label { opacity:1; color:var(--text2, inherit); }
+    #close:hover, summary:hover { color:var(--accent); }
+    input:not([type=checkbox]), textarea, button { border-radius:6px; }
+    input:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
     input:not([type=checkbox]) { color:CanvasText; }
     li { list-style:none; }
   </style>
@@ -58,7 +63,7 @@ function mount() {
   // Let the site's responsive header style the public trigger. The private
   // controls and list remain in the closed shadow root above.
   launcher.innerHTML = `<button type="button" class="right-entry__item-trigger"
-      title="隐藏关注动态，保留关注关系，不拉黑 UP 主" aria-label="不看" aria-expanded="false"
+      aria-haspopup="dialog" aria-label="不看" aria-expanded="false"
       style="appearance:none;background:none;border:0;padding:0;margin:0;color:inherit;font-family:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit;display:flex;flex-direction:column;align-items:center;cursor:pointer">
     <span class="trigger-icon-wrap" style="display:flex">
       ${symbol}
@@ -104,17 +109,44 @@ function mount() {
   observer.observe(document.documentElement, {childList:true,subtree:true});
   place();
   let sync;
+  let timer;
+  let clicked = false;
   function close() {
+    clearTimeout(timer);
+    clicked = false;
     sheet.hidden = true;
     button.setAttribute("aria-expanded","false");
   }
-  button.onclick = () => {
-    if (!sheet.hidden) return close();
+  function open() {
+    clearTimeout(timer);
+    if (!sheet.hidden) return;
     if (sync) sync();
     else sync = mountPopup(root, local, assets.version);
     sheet.hidden = false;
     button.setAttribute("aria-expanded","true");
     position();
+  }
+  function leave(event) {
+    if (event.pointerType !== "mouse") return;
+    clearTimeout(timer);
+    if (sheet.hidden) return;
+    timer = setTimeout(() => {
+      // Keep the panel open while typing or selecting a backup.
+      if (!root.activeElement?.matches("input:not([type=checkbox]), textarea")) close();
+    }, 180);
+  }
+  launcher.addEventListener("pointerenter", event => {
+    if (event.pointerType !== "mouse") return;
+    clearTimeout(timer);
+    if (sheet.hidden) timer = setTimeout(open, 180);
+  });
+  sheet.addEventListener("pointerenter", () => clearTimeout(timer));
+  launcher.addEventListener("pointerleave", leave);
+  sheet.addEventListener("pointerleave", leave);
+  button.onclick = () => {
+    if (clicked && !sheet.hidden) return close();
+    open();
+    clicked = true;
     root.querySelector("#source").focus();
   };
   root.querySelector("#close").onclick = close;
@@ -122,8 +154,11 @@ function mount() {
     e.stopPropagation();
     if (e.key === "Escape") { close(); button.focus(); }
   });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") close();
+  });
   document.addEventListener("pointerdown", e => {
-    if (!sheet.hidden && e.target !== host && !launcher.contains(e.target)) close();
+    if (e.target !== host && !launcher.contains(e.target)) close();
   }, true);
   window.addEventListener("resize",position);
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(position).observe(sheet);
