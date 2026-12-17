@@ -1,0 +1,66 @@
+# BiliMute 静音关注
+
+macOS Safari Web Extension，目标测试环境为 Safari 18.6。打开工具栏里的「静音关注」，输入正整数 UID 或个人空间链接（如 https://space.bilibili.com/42/dynamic），点击「添加」即可静音并查询昵称。暂停会保留名单，移除只删除对应记录。无需为扩展登录。
+
+扩展在 HTTPS 的 bilibili.com 及其子域名运行，过滤顶部动态预览。仅在 t.bilibili.com 额外过滤动态列表、关注头像及正在直播列表。扩展没有后台服务，不修改关注关系。名单、昵称、备注和开关保存在 browser.storage.local，使用同一份扩展存储的 B 站账号共用名单。页面可以观察到哪些卡片被隐藏。
+
+## 在本机试用
+
+1. 在 Safari 设置 → 高级中启用「显示网页开发者功能」。
+2. 在 Safari 设置 → 开发者中选择「添加临时扩展」（Add Temporary Extension），按系统提示认证，选取main 分支的 extension 文件夹或 dist/BiliMute.zip。
+3. 在「扩展」中启用 BiliMute，允许访问要测试的站点，例如 www.bilibili.com 和 t.bilibili.com，再刷新对应标签页。修改源码后可重新载入文件夹扩展并刷新页面。
+
+[Safari 18.4 起支持临时加载](https://webkit.org/blog/16574/)。按 [Apple 测试说明](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)，退出 Safari 或经过 24 小时后，临时扩展会被移除。不要用临时安装验证跨重启持久化。
+
+## 构建与长期安装
+
+扩展源码可直接加载，不依赖 npm 包。macOS 在项目目录运行 `sh build.sh` 生成并校验 ZIP。开发测试使用 Node.js 22 或 24，运行 `npm ci` 和 `npm test`，jsdom 仅用于测试。
+
+如需用 Apple 官方打包工具生成工程，请安装完整 Xcode，选择其开发工具后在项目根目录运行
+
+```sh
+xcrun safari-web-extension-packager "$PWD/extension" --macos-only --app-name BiliMute
+```
+
+旧版 Xcode 的工具名为 safari-web-extension-converter。按 [Apple 打包说明](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) 生成工程，在 Xcode 为宿主和扩展配置签名团队与唯一标识，选择 My Mac 运行宿主应用，再在 Safari 设置中启用扩展并授权动态页。保持相同的扩展标识和安装，避免同时加载临时版。ZIP 中只有 Web Extension 资源，不含已签名的应用。
+
+## 0.2.0 · 编辑名单和查询昵称
+
+- 勾选名单中的 UP 主即可静音。取消勾选后恢复显示，保留记录和备注。总开关暂停期间不执行过滤，重新启用后沿用每人的勾选状态。顶部的动态角标选项仍然对全部人有效。
+- 点击「编辑」修改或清空备注，也可「刷新昵称」。旧名单默认勾选并保留备注。不会批量查询旧名单。
+- 添加时先保存 UID，随后向 api.bilibili.com 的 /x/web-interface/card 查询该 UID 的公开昵称。手动刷新时也会查询。请求不带 Cookie、备注和静音状态。Safari 如询问访问 api.bilibili.com 的权限，允许后才能查询。返回的 UID 必须匹配。访问受限、断网或弹窗提前关闭时可能只显示 UID，可稍后刷新昵称。过滤始终依据 UID。
+- 验收时先添加两个 UID，取消其中一人的勾选，关闭弹窗并重新打开，检查各自状态和动态。尝试编辑、清空备注以及在网络不可用时添加 UID，确认静音仍生效。
+
+## 全局静音
+
+main 存放正式版，工具栏图标是带斜线的小电视。develop 用于开发，测试版使用橙色横幅。发布时使用版本标签记录对应源码。
+
+切换版本前先记录现有名单，停用旧版并保留原安装。不同安装可能有独立存储，名单不会自动跨版本迁移。
+
+- 在首页、视频页和空间页悬停顶部「动态」，确认静音对象的视频、专栏更新和可识别的直播入口消失。重复开关悬浮窗、滚动加载，确认其他作者及页面正文正常。
+- 在动态页检查关注头像、正在直播列表及原有信息流。「全部动态」应保留。暂停、恢复、移除后再次检查。
+- 动态角标默认保留。可勾选隐藏全部动态红点和数字，其他人的动态提醒也会隐藏，消息提醒不变。暂停后恢复。不会标记已读。
+- 当前只过滤网页已加载的项目，不补请求，不改服务器计数。过滤后可能出现空分组。首页推荐、视频相关推荐、搜索、个人空间正文及系统推送不在范围内。
+
+### 核对依据与限制
+
+核对了动态页引用的 [B 站导航栏组件](https://s1.hdslb.com/bfs/seed/laputa-header/bili-header.umd.js) 和下文动态页脚本。导航栏 .dynamic-panel-popover 内的视频和专栏从作者头像、昵称的空间链接或 ListItem 的 uid 读取身份，直播条目从 Vue 节点的 mid 键读取，房间号不当作 UID。动态页头像使用 up_list.item.click 的 mid，直播列表使用头像的 _profile.uid。角标来自 update_info.item.count 汇总值，不能凭当前几条更新准确扣减。
+
+这些内部字段可能变化。无法获取或标识冲突时保留条目。自动测试使用模拟 DOM，尚需登录后验证 Safari 中的页面脚本隔离、站点版本差异和实际布局。
+
+## 首次核对记录（2026-12-17）
+
+本机 macOS 15.7.9，Safari 18.6，只有 Command Line Tools。匿名请求曾返回风控页，使用 Safari 标识取得动态页 HTML，核对了该页引用的 [dyn-home 前端脚本](https://s1.hdslb.com/bfs/static/2233-monorepo/dyn-home/static/js/index.30cf82fd.js) 中的渲染逻辑。尚未在登录后的 Safari 实测或签名构建。
+
+- 列表项为 .bili-dyn-list__item，直接子级为 .bili-dyn-item，内部为 .bili-dyn-item__main。隐藏列表项以消除占位。
+- 外层 .bili-dyn-item__avatar > .bili-dyn-avatar 的 user-profile 指令对普通作者写入 _profile.uid，来自 author.mid。昵称是 span。author.js 在页面 MAIN 环境同步读取该字段，隔离环境中的 filter.js 通过事件读取临时属性后立即清除。名单及备注不会传入页面脚本。
+- 外层 .bili-dyn-item__following 的 data-orig 为 0 时可补充 data-mid。若字段冲突、头像缺失或 UID 无效，保留卡片。不遍历正文或评论寻找作者。折叠聚合、非普通作者、未知模板及仅更新 JS 属性且无 DOM 变化的情况可能漏过。站点改版后需重新核对。
+- 自动测试使用模拟 DOM 与存储，未模拟 Safari 的跨脚本环境隔离、真实布局和磁盘持久化。
+
+## 登录后手动验收
+
+1. 自行登录 B 站，在动态页选有可见动态的两位作者 A、B。先仅添加 A，检查图文、视频、A 主动转发的整卡消失且没有空白。其他人提及或转发 A 的卡片应保留。
+2. 用 A 的空间链接重复添加，再输入无效内容，均应提示错误。添加 B 和备注，滚动加载、切换分类、刷新，确认两人都被过滤，其他卡片可正常交互。
+3. 暂停并刷新，两人应恢复。重新开启后移除 A，刷新应只隐藏 B。打开 B 的个人空间确认内容可见、仍在关注。
+4. 使用签名安装版，暂停后退出并重开 Safari，检查 B、备注与暂停状态，再启用确认生效。
+5. 如有漏过，在 Safari 网页检查器中选中外层 .bili-dyn-avatar，在页面控制台检查 `$0._profile?.uid`，并检查对应列表项是否带 data-bilimute-hidden。记录卡片类型与类名即可，无需提供账号凭据、完整页面或 Cookie。
