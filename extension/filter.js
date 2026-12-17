@@ -89,7 +89,10 @@
       settings = { enabled: false };
     }
     if (current !== generation) return;
-    muted = new Set(settings.enabled ? settings.users.keys() : []);
+    muted = new Set();
+    if (settings.enabled) {
+      for (const [uid, user] of settings.users) if (user.muted) muted.add(uid);
+    }
     document.documentElement?.toggleAttribute("data-bilimute-badge", settings.enabled && settings.hideBadge);
     observer.disconnect();
     if (muted.size) observer.observe(document, {
@@ -98,8 +101,8 @@
     document.querySelectorAll(tracked).forEach(card => apply(card));
   }
 
-  browser.storage.onChanged.addListener((_, area) => {
-    if (area === "local") refresh();
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && Object.keys(changes).some(key => !key.startsWith("name:"))) refresh();
   });
   window.addEventListener("pageshow", refresh);
   refresh();

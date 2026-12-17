@@ -12,8 +12,8 @@ function setup(data = {}, popup = false, url = "https://t.bilibili.com/") {
   let notify = () => {};
   const local = {
     get: async () => ({...data}),
-    set: async changes => { Object.assign(data, changes); notify({}, "local"); },
-    remove: async key => { delete data[key]; notify({}, "local"); }
+    set: async changes => { Object.assign(data, changes); notify(changes, "local"); },
+    remove: async keys => { for (const key of [keys].flat()) delete data[key]; notify({removed:true}, "local"); }
   };
   w.browser = {runtime: {getManifest: () => JSON.parse(file("manifest.json"))}, storage: {local, onChanged: {addListener(fn) { notify = fn; }}}};
   const run = name => w.eval(file(name + ".js"));
@@ -91,8 +91,11 @@ test("popup stores literal notes, rejects duplicates, persists switch and remove
   const {$} = setup(data,true);
   await tick();
   $("#source").value = "space.bilibili.com/42";
-  $("#note").value = "<img>";
   $("form button").click();
+  await tick();
+  $(".edit").click();
+  $(".editor input").value = "<img>";
+  $(".editor button").click();
   await tick();
   assert.equal(data["uid:42"],"<img>");
   assert.equal($("li img"),null);
@@ -104,7 +107,7 @@ test("popup stores literal notes, rejects duplicates, persists switch and remove
   const reopened = setup(data,true);
   await tick();
   assert.equal(reopened.$("#enabled").checked,false);
-  reopened.$("li button").click();
+  reopened.$(".remove").click();
   await tick();
   assert.deepEqual(data,{enabled:false});
 });
@@ -224,4 +227,93 @@ test("beta is identifiable in settings, toolbar and popup", async () => {
   await tick();
   assert.match($(".beta").textContent, /测试版/);
   assert.equal($("#version").textContent, "v" + manifest.version);
+});
+
+test("legacy rows can be unchecked, edited, restored and filtered independently", async () => {
+  const data = {"uid:42":"老备注","uid:99":""};
+  const popup = setup(data,true);
+  await tick();
+  const row = selector => popup.$('[data-uid="42"] ' + selector);
+  assert.equal(row("strong").textContent,"老备注");
+  row(".mute").click();
+  await tick();
+  assert.equal(data["paused:42"],true);
+  row(".edit").click();
+  row(".editor input").value = "新备注";
+  row(".editor button").click();
+  await tick();
+  assert.equal(data["uid:42"],"新备注");
+  const {w,$,local} = setup(data);
+  const a = card(w,42), b = card(w,99);
+  $("main").append(a,b);
+  await tick();
+  assert.ok(!a.hasAttribute("data-bilimute-hidden"));
+  assert.ok(b.hasAttribute("data-bilimute-hidden"));
+  await local.set({enabled:false});
+  await tick();
+  await local.set({enabled:true});
+  await tick();
+  assert.ok(!a.hasAttribute("data-bilimute-hidden"));
+  const again = setup(data,true);
+  await tick();
+  const checkbox = again.$('[data-uid="42"] .mute');
+  assert.equal(checkbox.checked,false);
+  checkbox.click();
+  await tick();
+  assert.equal(data["paused:42"],false);
+  assert.equal(data["uid:42"],"新备注");
+});
+
+const cardResponse = (mid,name) => ({ok:true,json:async()=>({code:0,data:{card:{mid,name}}})});
+
+test("fetches only submitted UID without cookies and keeps edit and pause state", async () => {
+  const data = {};
+  const {w,$} = setup(data,true);
+  await tick();
+  let resolve, request;
+  w.fetch = (url,options) => {
+    request = {url,options};
+    return new Promise(done => {resolve=done;});
+  };
+  $("#source").value = "https://space.bilibili.com/42?from=private";
+  $("form button").click();
+  await tick();
+  assert.equal(request.url,"https://api.bilibili.com/x/web-interface/card?mid=42&photo=false");
+  assert.equal(request.options.credentials,"omit");
+  $(".mute").click();
+  $(".edit").click();
+  $(".editor input").value = "草稿";
+  await tick();
+  resolve(cardResponse("42","<b>昵称</b>"));
+  await tick();
+  assert.equal($("li strong").textContent,"<b>昵称</b>");
+  assert.equal($("li b"),null);
+  assert.equal($(".editor input").value,"草稿");
+  assert.equal($(".mute").checked,false);
+  assert.equal(data["name:42"],"<b>昵称</b>");
+  $(".remove").click();
+  await tick();
+  assert.deepEqual(data,{});
+});
+
+test("failed or wrong nickname never blocks muting, late response cannot restore a removed record", async () => {
+  const data = {};
+  const {w,$} = setup(data,true);
+  await tick();
+  w.fetch = async()=>cardResponse(88,"其他人");
+  $("#source").value = "42";
+  $("form button").click();
+  await tick();
+  assert.equal(data["uid:42"],"");
+  assert.equal(data["name:42"],undefined);
+  assert.match($("#status").textContent,/重试/);
+  let resolve;
+  w.fetch = () => new Promise(done=>{resolve=done;});
+  $(".edit").click();
+  $(".refresh").click();
+  $(".remove").click();
+  await tick();
+  resolve(cardResponse(42,"已移除"));
+  await tick();
+  assert.deepEqual(data,{});
 });

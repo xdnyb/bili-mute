@@ -1,8 +1,8 @@
 # BiliMute 静音关注
 
-macOS Safari Web Extension，目标测试环境为 Safari 18.6。打开工具栏里的「静音关注」，输入正整数 UID 或个人空间链接（如 https://space.bilibili.com/42/dynamic），可附备注，点击「添加」。暂停会保留名单，移除只删除对应记录。无需为扩展登录。
+macOS Safari Web Extension，目标测试环境为 Safari 18.6。打开工具栏里的「静音关注」，输入正整数 UID 或个人空间链接（如 https://space.bilibili.com/42/dynamic），点击「添加」即可静音并查询昵称。暂停会保留名单，移除只删除对应记录。无需为扩展登录。
 
-测试版在 HTTPS 的 bilibili.com 及其子域名运行，过滤顶部动态预览。仅在 t.bilibili.com 额外过滤动态列表、关注头像及正在直播列表。扩展没有后台服务，不调用 B 站接口，不修改关注关系。UID、备注和开关只保存在 browser.storage.local，使用同一份扩展存储的 B 站账号共用名单。页面可以观察到哪些卡片被隐藏。
+测试版在 HTTPS 的 bilibili.com 及其子域名运行，过滤顶部动态预览。仅在 t.bilibili.com 额外过滤动态列表、关注头像及正在直播列表。扩展没有后台服务，不修改关注关系。名单、昵称、备注和开关保存在 browser.storage.local，使用同一份扩展存储的 B 站账号共用名单。页面可以观察到哪些卡片被隐藏。
 
 ## 在本机试用
 
@@ -24,7 +24,14 @@ xcrun safari-web-extension-packager "$PWD/extension" --macos-only --app-name Bil
 
 旧版 Xcode 的工具名为 safari-web-extension-converter。按 [Apple 打包说明](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) 生成工程，在 Xcode 为宿主和扩展配置签名团队与唯一标识，选择 My Mac 运行宿主应用，再在 Safari 设置中启用扩展并授权动态页。保持相同的扩展标识和安装，避免同时加载临时版。ZIP 中只有 Web Extension 资源，不含已签名的应用。
 
-## 0.1.2 测试版 · 全局静音
+## 0.1.3 测试版 · 编辑名单和查询昵称
+
+- 勾选名单中的 UP 主即可静音。取消勾选后恢复显示，保留记录和备注。总开关暂停期间不执行过滤，重新启用后沿用每人的勾选状态。顶部的动态角标选项仍然对全部人有效。
+- 点击「编辑」修改或清空备注，也可「刷新昵称」。旧名单默认勾选并保留备注。不会批量查询旧名单。
+- 添加时先保存 UID，随后向 api.bilibili.com 的 /x/web-interface/card 查询该 UID 的公开昵称。手动刷新时也会查询。请求不带 Cookie、备注和静音状态。Safari 如询问访问 api.bilibili.com 的权限，允许后才能查询。返回的 UID 必须匹配。访问受限、断网或弹窗提前关闭时可能只显示 UID，可稍后刷新昵称。过滤始终依据 UID。
+- 验收时先添加两个 UID，取消其中一人的勾选，关闭弹窗并重新打开，检查各自状态和动态。尝试编辑、清空备注以及在网络不可用时添加 UID，确认静音仍生效。
+
+## 全局静音
 
 在 Safari 扩展设置里找「测试版 · BiliMute 全局静音」，工具栏图标是烧瓶，弹窗顶部有橙色测试版横幅和版本号。
 

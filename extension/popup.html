@@ -9,14 +9,31 @@
   <label><span id="state">加载中</span><input type="checkbox" id="enabled" role="switch" aria-label="启用静音" disabled></label>
 </header>
 <p>隐藏动态页、顶部动态预览和关注直播中的更新。</p>
-<label class="badge"><input type="checkbox" id="hideBadge" disabled>隐藏全部动态红点和数字（含其他 UP 主）</label>
+<label class="badge"><input type="checkbox" id="hideBadge" disabled>全局隐藏动态红点和数字（含未静音的人）</label>
 <form>
-  <input id="source" aria-label="UID 或个人空间链接" placeholder="输入 UID 或粘贴个人空间链接" autocomplete="off" required>
-  <div><input id="note" aria-label="备注" maxlength="50" placeholder="备注（选填）"><button disabled>添加</button></div>
+  <div><input id="source" aria-label="UID 或个人空间链接" placeholder="输入 UID 或粘贴个人空间链接" autocomplete="off" required><button disabled>添加</button></div>
 </form>
+<small>添加时向 B 站查询昵称，仅发送该 UID。</small>
 <p id="status" role="status"></p>
 <h2>静音名单 <span id="count"></span></h2>
+<p class="hint">勾选即静音，取消勾选保留记录。</p>
 <ul></ul>
+<template id="row">
+  <li>
+    <div class="person">
+      <label><input class="mute" type="checkbox"><span><strong></strong><small class="uid"></small><small class="note"></small></span></label>
+      <button class="edit" aria-expanded="false">编辑</button>
+      <button class="remove">移除</button>
+    </div>
+    <section hidden>
+      <form class="editor">
+        <input aria-label="自定义备注" maxlength="50" placeholder="备注（选填）">
+        <button>保存</button>
+      </form>
+      <button class="refresh">刷新昵称</button>
+    </section>
+  </li>
+</template>
 <script src="common.js"></script>
 <script src="popup.js"></script>
 </html>

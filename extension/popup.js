@@ -4,49 +4,127 @@ const toggle = $("#enabled");
 const statusLine = $("#status");
 const storage = browser.storage.local;
 let settings;
+const pending = new Map();
 $("#version").textContent = "v" + browser.runtime.getManifest().version;
 
+// Serialize storage changes, but never block edits while waiting for Bilibili.
+let writes = Promise.resolve();
+function update(write) {
+  writes = writes.then(async () => {
+    statusLine.textContent = "";
+    try {
+      if (write) await write();
+      settings = readSettings(await storage.get(null));
+    } catch {
+      statusLine.textContent = "无法访问本地存储，请重新打开插件。";
+    }
+    if (settings) render();
+  });
+  return writes;
+}
+
+async function lookup(uid) {
+  if (pending.has(uid)) return;
+  const controller = new AbortController();
+  pending.set(uid, controller);
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  render();
+  try {
+    const response = await fetch("https://api.bilibili.com/x/web-interface/card?mid=" + uid + "&photo=false", {
+      credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal: controller.signal
+    });
+    if (!response.ok) throw new Error();
+    const {code, data} = await response.json();
+    const card = data?.card;
+    if (code !== 0 || String(card?.mid) !== uid || typeof card.name !== "string" || !card.name.trim()) throw new Error();
+    await update(async () => {
+      if (pending.get(uid) === controller && settings.users.has(uid)) {
+        await storage.set({["name:" + uid]: card.name.trim()});
+      }
+    });
+  } catch {
+    if (pending.get(uid) === controller) {
+      statusLine.textContent = "UID " + uid + " 暂时查不到昵称，可在编辑中重试。";
+    }
+  } finally {
+    clearTimeout(timeout);
+    if (pending.get(uid) === controller) {
+      pending.delete(uid);
+      render();
+    }
+  }
+}
+
+function createRow(uid) {
+  const row = $("#row").content.firstElementChild.cloneNode(true);
+  row.dataset.uid = uid;
+  const field = row.querySelector(".editor input");
+  const editor = row.querySelector("section");
+  const edit = row.querySelector(".edit");
+  const mute = row.querySelector(".mute");
+  mute.setAttribute("aria-label", "静音 UID " + uid);
+  mute.onchange = () => {
+    const paused = !mute.checked;
+    update(() => storage.set({["paused:" + uid]: paused}));
+  };
+  edit.onclick = () => {
+    editor.hidden = !editor.hidden;
+    edit.textContent = editor.hidden ? "编辑" : "取消";
+    edit.setAttribute("aria-expanded", String(!editor.hidden));
+    if (!editor.hidden) {
+      field.value = settings.users.get(uid).note;
+      field.focus();
+    }
+  };
+  row.querySelector(".editor").onsubmit = event => {
+    event.preventDefault();
+    const note = field.value.trim();
+    update(async () => {
+      await storage.set({["uid:" + uid]: note});
+      if (!editor.hidden) edit.click();
+    });
+  };
+  row.querySelector(".refresh").onclick = () => lookup(uid);
+  row.querySelector(".remove").onclick = () => {
+    pending.get(uid)?.abort();
+    pending.delete(uid);
+    update(() => storage.remove(["uid:" + uid, "paused:" + uid, "name:" + uid]));
+  };
+  return row;
+}
+
 function render() {
+  toggle.disabled = $("#hideBadge").disabled = $("form button").disabled = false;
   toggle.checked = settings.enabled;
   $("#hideBadge").checked = settings.hideBadge;
   $("#state").textContent = settings.enabled ? "已启用" : "已暂停";
   $("#count").textContent = settings.users.size;
   const list = $("ul");
-  list.replaceChildren();
-  for (const [uid, note] of settings.users) {
-    const item = document.createElement("li");
-    const info = document.createElement("span");
-    info.textContent = note;
-    const id = document.createElement(note ? "small" : "span");
-    id.textContent = "UID " + uid;
-    info.append(id);
-    const remove = document.createElement("button");
-    remove.textContent = "移除";
-    remove.setAttribute("aria-label", "移除 UID " + uid);
-    remove.onclick = () => update(() => storage.remove("uid:" + uid));
-    item.append(info, remove);
-    list.append(item);
-  }
-}
-
-async function update(write) {
-  statusLine.textContent = "";
-  document.querySelectorAll("button,input").forEach(el => el.disabled = true);
-  try {
-    if (write) await write();
-    settings = readSettings(await storage.get(null));
-  } catch {
-    statusLine.textContent = "无法访问本地存储，请重新打开插件。";
-  } finally {
-    if (settings) {
-      render();
-      document.querySelectorAll("button,input").forEach(el => el.disabled = false);
+  for (const row of [...list.children]) if (!settings.users.has(row.dataset.uid)) row.remove();
+  for (const [uid, user] of settings.users) {
+    let row = list.querySelector('[data-uid="' + uid + '"]');
+    if (!row) {
+      row = createRow(uid);
+      list.prepend(row);
     }
+    row.querySelector(".mute").checked = user.muted;
+    row.querySelector("strong").textContent = user.name || user.note || "UID " + uid;
+    const detail = user.name || user.note ? ["UID " + uid] : [];
+    if (!user.muted) detail.push("未静音");
+    if (pending.has(uid)) detail.push("查询中…");
+    row.querySelector(".uid").textContent = detail.join(" · ");
+    row.querySelector(".note").textContent = user.name ? user.note : "";
+    row.querySelector(".refresh").disabled = pending.has(uid);
   }
 }
 
-$("#hideBadge").onchange = event => update(() => storage.set({ hideBadge: event.target.checked }));
-toggle.onchange = () => update(() => storage.set({ enabled: toggle.checked }));
+for (const [input, key] of [[toggle, "enabled"], [$("#hideBadge"), "hideBadge"]]) {
+  input.onchange = () => {
+    const value = input.checked;
+    update(() => storage.set({[key]: value}));
+  };
+}
+
 form.onsubmit = event => {
   event.preventDefault();
   const uid = parseUid($("#source").value);
@@ -55,9 +133,12 @@ form.onsubmit = event => {
     $("#source").select();
     return;
   }
+  form.querySelector("button").disabled = true;
   update(async () => {
-    await storage.set({ ["uid:" + uid]: $("#note").value.trim() });
+    await storage.set({ ["uid:" + uid]: "" });
     form.reset();
+  }).then(() => {
+    if (settings.users.has(uid)) lookup(uid);
   });
 };
 update();
