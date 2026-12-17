@@ -26,6 +26,11 @@ function mount() {
   host.id = "bilimute-panel";
   host.style.cssText = "all:initial;position:fixed;z-index:2147483646;top:0;left:0";
   const root = host.attachShadow({mode:"closed"});
+  const symbol = `<svg class="trigger-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"
+          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9.8"/>
+        <path d="M5.07 5.07 18.93 18.93"/>
+      </svg>`;
   root.innerHTML = `<style>
     ${assets.css}
     :host { font:14px -apple-system,sans-serif; color-scheme:light dark; }
@@ -40,8 +45,8 @@ function mount() {
     input:not([type=checkbox]) { color:CanvasText; }
     li { list-style:none; }
   </style>
-  <section id="sheet" role="dialog" aria-label="BiliMute 静音名单" hidden>
-    <div class="brand"><img width="24" height="24" alt="" src="${assets.icon}">BiliMute
+  <section id="sheet" role="dialog" aria-label="BiliMute 屏蔽关注" hidden>
+    <div class="brand">${symbol}BiliMute
       <span id="version"></span><button id="close" aria-label="关闭">×</button>
     </div>
     ${assets.markup}
@@ -50,17 +55,17 @@ function mount() {
   const sheet = root.querySelector("#sheet");
   const launcher = document.createElement("span");
   launcher.id = "bilimute-launcher";
-  const nav = launcher.attachShadow({mode:"closed"});
-  nav.innerHTML = `<style>
-    button { color:inherit; background:transparent; display:grid; justify-items:center;
-      gap:2px; cursor:pointer; border:0; font:13px -apple-system,sans-serif;
-      padding:0; min-width:40px; }
-    button:hover, button[aria-expanded=true] { color:#00a1d6; }
-    :host([data-float]) button { background:Canvas; color:CanvasText; border-radius:12px;
-      padding:8px; box-shadow:0 2px 14px #0002; }
-  </style><button title="BiliMute 静音名单" aria-expanded="false">
-    <img alt="" width="23" height="23" src="${assets.icon}">静音</button>`;
-  const button = nav.querySelector("button");
+  // Let the site's responsive header style the public trigger. The private
+  // controls and list remain in the closed shadow root above.
+  launcher.innerHTML = `<button type="button" class="right-entry__item-trigger"
+      title="隐藏关注动态，保留关注关系，不拉黑 UP 主" aria-label="屏蔽关注" aria-expanded="false"
+      style="appearance:none;background:none;border:0;padding:0;margin:0;color:inherit;font-family:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit;display:flex;flex-direction:column;align-items:center;cursor:pointer">
+    <span class="trigger-icon-wrap" style="display:flex">
+      ${symbol}
+    </span>
+    <span class="trigger-text">屏蔽关注</span>
+  </button>`;
+  const button = launcher.querySelector("button");
 
   function position() {
     if (sheet.hidden) return;
@@ -76,10 +81,12 @@ function mount() {
     if (anchor) {
       if (launcher.nextElementSibling !== anchor) anchor.before(launcher);
       launcher.removeAttribute("data-float");
-      launcher.style.cssText = "display:flex;align-items:center;flex:none;margin:0 6px";
+      launcher.className = "right-entry__item";
+      launcher.removeAttribute("style");
     } else if (!launcher.isConnected || !launcher.hasAttribute("data-float")) {
+      launcher.className = "";
       launcher.dataset.float = "";
-      launcher.style.cssText = "position:fixed;right:18px;bottom:100px;z-index:2147483645";
+      launcher.style.cssText = "position:fixed;right:18px;bottom:100px;z-index:2147483645;background:Canvas;color:CanvasText;border-radius:12px;padding:8px;box-shadow:0 2px 14px #0002;font:13px -apple-system,sans-serif";
       document.body.append(launcher);
     }
     position();
@@ -116,7 +123,7 @@ function mount() {
     if (e.key === "Escape") { close(); button.focus(); }
   });
   document.addEventListener("pointerdown", e => {
-    if (!sheet.hidden && e.target !== host && e.target !== launcher) close();
+    if (!sheet.hidden && e.target !== host && !launcher.contains(e.target)) close();
   }, true);
   window.addEventListener("resize",position);
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(position).observe(sheet);

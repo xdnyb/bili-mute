@@ -26,7 +26,7 @@ function openPage(db, hostname="t.bilibili.com", late=false) {
   if (!late) author();
   w.eval(script());
   const $ = selector=>roots["bilimute-panel"].querySelector(selector);
-  const launch = ()=>roots["bilimute-launcher"].querySelector("button").click();
+  const launch = ()=>w.document.querySelector("#bilimute-launcher button").click();
   const addCard = uid=>{
     const row = w.document.createElement("div");
     row.className = "bili-dyn-list__item";
@@ -120,4 +120,23 @@ test("no script access to unrelated sites, credentials, or the raw list from pag
   assert.match(script(),/credentials: "omit"/);
   assert.match(script("BiliMute-Author"),/@inject-into page/);
   assert.doesNotMatch(script("BiliMute-Author"),/GM\.|fetch\(|storage/);
+});
+
+test("launcher shares header styling and handles a click on the SVG correctly",async()=>{
+  const {w,$,launch}=openPage({});
+  const entry=w.document.querySelector(".bili-header .right-entry__item#bilimute-launcher");
+  const button=entry.querySelector(".right-entry__item-trigger");
+  assert.equal(button.querySelector(".trigger-text").textContent,"屏蔽关注");
+  assert.equal(button.style.fontSize,"inherit");
+  const svg=button.querySelector("svg.trigger-icon");
+  assert.ok(svg.querySelector("circle"));
+  assert.equal(svg.getAttribute("width"),"20");
+  assert.equal(svg.getAttribute("stroke"),"currentColor");
+  launch();
+  await tick();
+  svg.dispatchEvent(new w.Event("pointerdown",{bubbles:true}));
+  assert.equal($("#sheet").hidden,false);
+  svg.dispatchEvent(new w.MouseEvent("click",{bubbles:true}));
+  assert.equal($("#sheet").hidden,true);
+  w.close();
 });

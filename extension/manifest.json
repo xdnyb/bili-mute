@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "测试版 · BiliMute 全局静音",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "host_permissions": ["https://api.bilibili.com/*"],
   "description": "隐藏 B 站动态页和导航栏动态预览中指定 UP 主的更新，保留关注关系。",
   "permissions": [
