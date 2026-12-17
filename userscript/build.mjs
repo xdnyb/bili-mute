@@ -21,13 +21,13 @@ const html = read("popup.html");
 const resources = {
   version,
   markup: html.slice(html.indexOf("<header>"), html.indexOf("<script "))
-    .replace("全局静音", "屏蔽关注")
+    .replace("全局静音", "不看")
     .replace("静音名单", "管理名单")
     .replace("勾选即静音，取消勾选保留记录。", "勾选后隐藏更新，保留关注关系。"),
   css: read("popup.css").replace(":root {",":host {").replace("body {","#sheet {"),
   filterCSS: read("filter.css")
 };
-bundle("BiliMute", "屏蔽关注 · 名单管理与动态过滤，请同时启用 BiliMute-Author。",
+bundle("BiliMute", "不看 · 名单管理与动态过滤，请同时启用 BiliMute-Author。",
   "content", ["GM.getValue","GM.setValue"],
   [read("common.js"),read("backup.js"),read("filter.js"),read("popup.js"),
     "const assets = " + JSON.stringify(resources) + ";",

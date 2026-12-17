@@ -1,7 +1,7 @@
 // Backup data is explicit and portable. Never import arbitrary extension keys.
 function encodeBackup(settings) {
   return JSON.stringify({
-    format: "BiliMute/1", enabled: settings.enabled, hideBadge: settings.hideBadge,
+    format: "BiliMute/1", enabled: settings.enabled, hideBadge: settings.hideBadge, hideLive: settings.hideLive,
     users: Array.from(settings.users, ([uid, user]) => ({uid, ...user}))
   }, null, 2);
 }
@@ -21,6 +21,7 @@ function importBackup(text, settings) {
     if (!settings.users.size) {
       data.enabled = backup.enabled;
       data.hideBadge = backup.hideBadge;
+      data.hideLive = backup.hideLive === true;
     }
   } else {
     const copied = [...source.matchAll(/\bUID[ \t]+(\d{1,20})\b([ \t]*·[ \t]*未静音)?/gi)];

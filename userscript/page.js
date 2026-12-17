@@ -45,7 +45,7 @@ function mount() {
     input:not([type=checkbox]) { color:CanvasText; }
     li { list-style:none; }
   </style>
-  <section id="sheet" role="dialog" aria-label="BiliMute 屏蔽关注" hidden>
+  <section id="sheet" role="dialog" aria-label="BiliMute 不看" hidden>
     <div class="brand">${symbol}BiliMute
       <span id="version"></span><button id="close" aria-label="关闭">×</button>
     </div>
@@ -58,12 +58,12 @@ function mount() {
   // Let the site's responsive header style the public trigger. The private
   // controls and list remain in the closed shadow root above.
   launcher.innerHTML = `<button type="button" class="right-entry__item-trigger"
-      title="隐藏关注动态，保留关注关系，不拉黑 UP 主" aria-label="屏蔽关注" aria-expanded="false"
+      title="隐藏关注动态，保留关注关系，不拉黑 UP 主" aria-label="不看" aria-expanded="false"
       style="appearance:none;background:none;border:0;padding:0;margin:0;color:inherit;font-family:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit;display:flex;flex-direction:column;align-items:center;cursor:pointer">
     <span class="trigger-icon-wrap" style="display:flex">
       ${symbol}
     </span>
-    <span class="trigger-text">屏蔽关注</span>
+    <span class="trigger-text">不看</span>
   </button>`;
   const button = launcher.querySelector("button");
 

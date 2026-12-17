@@ -94,8 +94,9 @@ function createRow(uid) {
 }
 
 function render() {
-  toggle.disabled = $("#hideBadge").disabled = $("form button").disabled = false;
+  $("#hideLive").disabled = toggle.disabled = $("#hideBadge").disabled = $("form button").disabled = false;
   toggle.checked = settings.enabled;
+  $("#hideLive").checked = settings.hideLive;
   $("#hideBadge").checked = settings.hideBadge;
   $("#state").textContent = settings.enabled ? "已启用" : "已暂停";
   $("#count").textContent = settings.users.size;
@@ -118,7 +119,7 @@ function render() {
   }
 }
 
-for (const [input, key] of [[toggle, "enabled"], [$("#hideBadge"), "hideBadge"]]) {
+for (const [input, key] of [[toggle, "enabled"], [$("#hideBadge"), "hideBadge"], [$("#hideLive"), "hideLive"]]) {
   input.onchange = () => {
     const value = input.checked;
     update(() => storage.set({[key]: value}));

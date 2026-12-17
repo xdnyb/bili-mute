@@ -3,12 +3,58 @@ function startFilter(storage) {
   const up = ".bili-dyn-up-list__item";
   const live = ".bili-dyn-live-users__container";
   const preview = 'a[data-mod="top_right_bar_window_dynamic"][data-idx="content"]';
-  const rows = location.hostname === "t.bilibili.com" ? [preview, feed, up, live] : [preview];
+  const liveTile = ".living-up-list > a.up-item";
+  const rows = [preview, liveTile];
+  if (location.hostname === "t.bilibili.com") rows.push(feed, up, live);
   const selector = rows.join(",");
   const marker = "data-bilimute-hidden";
   const tracked = selector + ",[" + marker + "]";
   let muted = new Set();
   let generation = 0;
+  let hideLive = false;
+  const rooms = new Map();
+
+  // Only resolve live links whose page metadata has no author ID.
+  function roomNumber(card) {
+    return card.getAttribute("href")?.match(/^(?:https:)?\/\/live\.bilibili\.com\/(?:blanc\/)?([1-9]\d{0,18})(?:[/?#]|$)/i)?.[1];
+  }
+
+  async function resolveRoom(room) {
+    try {
+      const response = await fetch("https://api.live.bilibili.com/room/v1/Room/room_init?id=" + room, {
+        credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok) return null;
+      const {code, data} = await response.json();
+      if (code !== 0 || ![data?.room_id, data?.short_id].some(id => String(id) === room)) return null;
+      const uid = String(data.uid);
+      return parseUid(uid) === uid ? uid : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function liveUid(card) {
+    if (hideLive || !card.closest(".dynamic-panel-popover")) return null;
+    const uid = pageUid(card);
+    const room = roomNumber(card);
+    if (uid || !room) return uid;
+    const cached = rooms.get(room);
+    if (cached && cached.expires > Date.now()) {
+      cached.waiting?.add(card);
+      return cached.uid;
+    }
+    const entry = {uid:null, waiting:new Set([card]), expires:Infinity};
+    rooms.set(room, entry);
+    resolveRoom(room).then(id => {
+      entry.uid = id;
+      entry.expires = Date.now() + (id ? 600000 : 30000);
+      const waiting = entry.waiting;
+      entry.waiting = null;
+      for (const tile of waiting) if (roomNumber(tile) === room) apply(tile, false);
+    });
+    return null;
+  }
 
   function pageUid(el) {
     if (!el) return null;
@@ -22,7 +68,6 @@ function startFilter(storage) {
 
   function previewUid(card) {
     if (!card.closest(".dynamic-panel-popover")) return null;
-    if (card.matches(".living-up-list > .up-item")) return pageUid(card);
     const item = card.querySelector(":scope > .header-dynamic-list-item");
     if (!item) return null;
     const ids = new Set();
@@ -40,6 +85,7 @@ function startFilter(storage) {
   }
 
   function author(card) {
+    if (card.matches(liveTile)) return liveUid(card);
     if (card.matches(preview)) return previewUid(card);
     if (card.matches(up)) return pageUid(card);
     if (card.matches(live)) return pageUid(card.querySelector(".bili-dyn-live-users__item__face"));
@@ -93,6 +139,8 @@ function startFilter(storage) {
     if (settings.enabled) {
       for (const [uid, user] of settings.users) if (user.muted) muted.add(uid);
     }
+    hideLive = settings.enabled && settings.hideLive;
+    document.documentElement?.toggleAttribute("data-bilimute-live", hideLive);
     document.documentElement?.toggleAttribute("data-bilimute-badge", settings.enabled && settings.hideBadge);
     observer.disconnect();
     if (muted.size) observer.observe(document, {

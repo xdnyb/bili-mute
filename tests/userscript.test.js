@@ -126,7 +126,7 @@ test("launcher shares header styling and handles a click on the SVG correctly",a
   const {w,$,launch}=openPage({});
   const entry=w.document.querySelector(".bili-header .right-entry__item#bilimute-launcher");
   const button=entry.querySelector(".right-entry__item-trigger");
-  assert.equal(button.querySelector(".trigger-text").textContent,"屏蔽关注");
+  assert.equal(button.querySelector(".trigger-text").textContent,"不看");
   assert.equal(button.style.fontSize,"inherit");
   const svg=button.querySelector("svg.trigger-icon");
   assert.ok(svg.querySelector("circle"));
@@ -138,5 +138,73 @@ test("launcher shares header styling and handles a click on the SVG correctly",a
   assert.equal($("#sheet").hidden,false);
   svg.dispatchEvent(new w.MouseEvent("click",{bubbles:true}));
   assert.equal($("#sheet").hidden,true);
+  w.close();
+});
+
+function livePanel(w) {
+  w.document.querySelector("main").innerHTML = `
+    <div class="dynamic-panel-popover">
+      <div class="dynamic-header">正在直播</div>
+      <div class="living-up-list"><a class="up-item" href="//live.bilibili.com/6?live_from=82002">主播</a></div>
+      <div class="dynamic-all">历史动态</div>
+    </div>`;
+  return w.document.querySelector(".up-item");
+}
+
+test("missing Vue fields resolve by public room ID, collapse an empty group and restore on pause", async()=>{
+  const {w,launch,$}=openPage({"bilimute.settings.v1":{"uid:42":""}},"www.bilibili.com");
+  w.AbortSignal.timeout = () => new w.AbortController().signal;
+  let calls=0;
+  w.fetch=async(url,options)=>{
+    calls++;
+    assert.equal(url,"https://api.live.bilibili.com/room/v1/Room/room_init?id=6");
+    assert.equal(options.credentials,"omit");
+    return {ok:true,json:async()=>({code:0,data:{room_id:123,short_id:6,uid:42}})};
+  };
+  const tile=livePanel(w);
+  await tick();
+  const display=sel=>w.getComputedStyle(w.document.querySelector(sel)).display;
+  assert.equal(calls,1);
+  assert.equal(tile.hasAttribute("data-bilimute-hidden"),true);
+  assert.equal(display(".dynamic-header"),"none");
+  assert.notEqual(display(".dynamic-all"),"none");
+  launch();
+  await tick();
+  $("#enabled").click();
+  await tick();
+  assert.equal(tile.hasAttribute("data-bilimute-hidden"),false);
+  assert.notEqual(display(".dynamic-header"),"none");
+  w.close();
+});
+
+test("hide-live setting can hide the entire row without any room lookup",async()=>{
+  const {w,launch,$}=openPage({});
+  const tile=livePanel(w);
+  launch();
+  await tick();
+  $("#hideLive").click();
+  await tick();
+  assert.ok(w.document.documentElement.hasAttribute("data-bilimute-live"));
+  assert.equal(w.getComputedStyle(tile.parentElement).display,"none");
+  $("#hideLive").click();
+  await tick();
+  assert.ok(!w.document.documentElement.hasAttribute("data-bilimute-live"));
+  w.close();
+});
+
+test("stale or mismatched live room lookup never hides another author",async()=>{
+  const {w}=openPage({"bilimute.settings.v1":{"uid:42":""}});
+  w.AbortSignal.timeout = () => new w.AbortController().signal;
+  let resolve;
+  w.fetch=()=>new Promise(done=>{resolve=done;});
+  const tile=livePanel(w);
+  await tick();
+  tile.href="https://live.bilibili.com/42";
+  resolve({ok:true,json:async()=>({code:0,data:{room_id:6,uid:42}})});
+  await tick();
+  assert.ok(!tile.hasAttribute("data-bilimute-hidden"));
+  resolve({ok:true,json:async()=>({code:0,data:{room_id:999,uid:42}})});
+  await tick();
+  assert.ok(!tile.hasAttribute("data-bilimute-hidden"));
   w.close();
 });
