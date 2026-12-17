@@ -4,6 +4,7 @@ const toggle = $("#enabled");
 const statusLine = $("#status");
 const storage = browser.storage.local;
 let settings;
+$("#version").textContent = "v" + browser.runtime.getManifest().version;
 
 function render() {
   toggle.checked = settings.enabled;

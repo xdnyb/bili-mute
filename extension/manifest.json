@@ -1,14 +1,23 @@
 {
   "manifest_version": 3,
-  "name": "BiliMute · 静音关注（测试版）",
-  "version": "0.1.1",
+  "name": "测试版 · BiliMute 全局静音",
+  "version": "0.1.2",
   "description": "隐藏 B 站动态页和导航栏动态预览中指定 UP 主的更新，保留关注关系。",
   "permissions": [
     "storage"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "静音关注"
+    "default_title": "测试版 · BiliMute 全局静音",
+    "default_icon": {
+      "16": "flask16.png",
+      "19": "flask19.png",
+      "24": "flask24.png",
+      "32": "flask32.png",
+      "38": "flask38.png",
+      "48": "flask48.png",
+      "64": "flask64.png"
+    }
   },
   "content_scripts": [
     {
@@ -34,5 +43,15 @@
         "filter.css"
       ]
     }
-  ]
+  ],
+  "icons": {
+    "16": "beta16.png",
+    "32": "beta32.png",
+    "48": "beta48.png",
+    "64": "beta64.png",
+    "96": "beta96.png",
+    "128": "beta128.png",
+    "256": "beta256.png",
+    "512": "beta512.png"
+  }
 }

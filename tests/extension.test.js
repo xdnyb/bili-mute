@@ -15,7 +15,7 @@ function setup(data = {}, popup = false, url = "https://t.bilibili.com/") {
     set: async changes => { Object.assign(data, changes); notify({}, "local"); },
     remove: async key => { delete data[key]; notify({}, "local"); }
   };
-  w.browser = {storage: {local, onChanged: {addListener(fn) { notify = fn; }}}};
+  w.browser = {runtime: {getManifest: () => JSON.parse(file("manifest.json"))}, storage: {local, onChanged: {addListener(fn) { notify = fn; }}}};
   const run = name => w.eval(file(name + ".js"));
   run("common");
   if (popup) run("popup");
@@ -95,7 +95,7 @@ test("popup stores literal notes, rejects duplicates, persists switch and remove
   $("form button").click();
   await tick();
   assert.equal(data["uid:42"],"<img>");
-  assert.equal($("img"),null);
+  assert.equal($("li img"),null);
   $("#source").value = "42";
   $("form button").click();
   assert.match($("#status").textContent,/已在/);
@@ -208,4 +208,20 @@ test("badge is opt-in, independent of list, and never affects messages",async ()
   await local.set({enabled:false});
   await tick();
   assert.equal(display(".red-num"),"block");
+});
+
+test("beta is identifiable in settings, toolbar and popup", async () => {
+  const manifest = JSON.parse(file("manifest.json"));
+  for (const name of [manifest.name, manifest.action.default_title]) assert.match(name, /^测试版/);
+  for (const icons of [manifest.icons, manifest.action.default_icon]) {
+    for (const [size, name] of Object.entries(icons)) {
+      const png = readFileSync("extension/" + name);
+      assert.equal(png.readUInt32BE(16), Number(size));
+      assert.equal(png.readUInt32BE(20), Number(size));
+    }
+  }
+  const {$} = setup({}, true);
+  await tick();
+  assert.match($(".beta").textContent, /测试版/);
+  assert.equal($("#version").textContent, "v" + manifest.version);
 });

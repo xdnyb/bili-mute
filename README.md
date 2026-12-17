@@ -7,7 +7,7 @@ macOS Safari Web Extension，目标测试环境为 Safari 18.6。打开工具栏
 ## 在本机试用
 
 1. 在 Safari 设置 → 高级中启用「显示网页开发者功能」。
-2. 在 Safari 设置 → 开发者中选择「添加临时扩展」（Add Temporary Extension），按系统提示认证，选取开发工作树的 extension 文件夹或 dist/BiliMute.zip。
+2. 在 Safari 设置 → 开发者中选择「添加临时扩展」（Add Temporary Extension），按系统提示认证，选取开发工作树的 extension 文件夹或 dist/BiliMute-BETA.zip。
 3. 在「扩展」中启用 BiliMute，允许访问要测试的站点，例如 www.bilibili.com 和 t.bilibili.com，再刷新对应标签页。修改源码后可重新载入文件夹扩展并刷新页面。
 
 [Safari 18.4 起支持临时加载](https://webkit.org/blog/16574/)。按 [Apple 测试说明](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)，退出 Safari 或经过 24 小时后，临时扩展会被移除。不要用临时安装验证跨重启持久化。
@@ -24,7 +24,9 @@ xcrun safari-web-extension-packager "$PWD/extension" --macos-only --app-name Bil
 
 旧版 Xcode 的工具名为 safari-web-extension-converter。按 [Apple 打包说明](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) 生成工程，在 Xcode 为宿主和扩展配置签名团队与唯一标识，选择 My Mac 运行宿主应用，再在 Safari 设置中启用扩展并授权动态页。保持相同的扩展标识和安装，避免同时加载临时版。ZIP 中只有 Web Extension 资源，不含已签名的应用。
 
-## 0.1.1 测试版 · 全局静音
+## 0.1.2 测试版 · 全局静音
+
+在 Safari 扩展设置里找「测试版 · BiliMute 全局静音」，工具栏图标是烧瓶，弹窗顶部有橙色测试版横幅和版本号。
 
 这是 feature/global-mute 分支的测试包，稳定版仍为 v0.1.0。测试时先停用旧版，保留原安装。新加载的临时扩展可能有独立存储，请先添加一位有近期更新的 UP 主。结束后停用测试版，重新启用原版并刷新页面。无需修改源码。
 
