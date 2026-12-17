@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BiliMute · 静音关注",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "host_permissions": [
     "https://api.bilibili.com/*"
   ],

@@ -33,7 +33,7 @@ xcrun safari-web-extension-packager "$PWD/extension" --macos-only --app-name Bil
 
 ## 全局静音
 
-main 存放正式版，工具栏图标是静音铃铛。develop 用于开发，测试版使用橙色烧瓶。发布时使用版本标签记录对应源码。
+main 存放正式版，工具栏图标是带斜线的小电视。develop 用于开发，测试版使用橙色横幅。发布时使用版本标签记录对应源码。
 
 切换版本前先记录现有名单，停用旧版并保留原安装。不同安装可能有独立存储，名单不会自动跨版本迁移。
 
