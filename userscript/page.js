@@ -46,21 +46,59 @@ function mount() {
     @media (prefers-reduced-motion: reduce) {
       #sheet, #sheet[inert] { transition:none; transform:none; }
     }
-    .brand { margin:0 0 14px; justify-content:flex-start; color:var(--accent); font-weight:650; }
-    #close { background:transparent; padding:2px 6px; font-size:20px; line-height:1; color:var(--text2, inherit); }
-    #version { color:var(--text3, #9499a0); opacity:1; font-size:12px; }
-    header label { opacity:1; color:var(--text2, inherit); }
-    #close:hover, summary:hover { color:var(--accent); }
-    input:not([type=checkbox]), textarea, button { border-radius:6px; }
-    input:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+    header label { margin-left:auto; opacity:1; color:var(--text2, inherit); cursor:pointer; }
+    summary:hover { color:var(--accent); }
+    input:not([type=checkbox]), textarea { border-radius:4px; min-width:0; border-color:var(--line_bold, #c9ccd0); }
+    #sheet { font:14px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif; }
+    header + p { margin:12px 0 8px; line-height:18px; }
+    #sheet > form > div { gap:16px; }
+    #source { font-size:14px; height:36px; }
+    #sheet button, #sheet #exportList {
+      background:transparent; color:var(--accent); border:1px solid currentColor;
+      border-radius:999px; height:36px; padding:0 18px; font-weight:400;
+    }
+    #sheet li button { height:28px; padding:0 10px; }
+    #sheet button:enabled:hover {
+      filter:none; background:color-mix(in srgb, var(--accent) 8%, transparent);
+    }
+    #sheet button:disabled { cursor:default; }
+    .badge { cursor:pointer; min-height:31px; margin:0; line-height:1.5; font-size:13px; }
+    .badge:last-of-type { margin-bottom:8px; }
+    #sheet input[type=checkbox]:not([role=switch]) {
+      appearance:none; width:15px; height:15px; padding:0; flex:none; cursor:pointer;
+      display:grid; place-items:center; border:1px solid #b5b9bf; border-radius:2px;
+    }
+    #sheet label:hover input[type=checkbox]:not([role=switch]) { border-color:var(--accent); }
+    #sheet input[type=checkbox]:not([role=switch]):checked {
+      border-color:var(--accent); background:var(--accent);
+    }
+    #sheet input[type=checkbox]:not([role=switch]):checked::before {
+      content:""; width:4px; height:8px; border:solid white; border-width:0 2px 2px 0;
+      transform:translateY(-1px) rotate(45deg);
+    }
+    #sheet input[role=switch] {
+      appearance:none; flex:none; width:38px; height:24px; padding:2px; margin:0;
+      border:0; border-radius:12px; background:var(--graph_weak, #c9ccd0); cursor:pointer;
+    }
+    #sheet input[role=switch]::before {
+      content:""; display:block; width:20px; height:20px; box-shadow:0 1px 4px #0003; border-radius:50%; background:white;
+    }
+    #sheet input[role=switch]:checked { background:var(--brand_blue_hover, #40c5f1); }
+    #sheet input[role=switch]:checked::before { transform:translateX(14px); }
+    @media (prefers-reduced-motion:no-preference) {
+      #sheet input[role=switch], #sheet button { transition:background-color .2s ease; }
+      #sheet input[role=switch]::before { transition:transform .2s ease; }
+    }
+    input[type=checkbox]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    input:not([type=checkbox]):is(:hover,:focus), textarea:is(:hover,:focus) {
+      border-color:var(--accent); outline:none;
+    }
     input:not([type=checkbox]) { color:CanvasText; }
     li { list-style:none; }
   </style>
   <section id="sheet" role="dialog" aria-label="BiliMute 不看" inert>
-    <div class="brand">${symbol}BiliMute
-      <span id="version"></span><button id="close" aria-label="关闭">×</button>
-    </div>
     ${assets.markup}
+    <span hidden id="version"></span>
   </section>`;
   document.documentElement.append(host);
   const sheet = root.querySelector("#sheet");
@@ -158,7 +196,6 @@ function mount() {
     clicked = true;
     root.querySelector("#source").focus();
   };
-  root.querySelector("#close").onclick = close;
   root.addEventListener("keydown", e => {
     e.stopPropagation();
     if (e.key === "Escape") { close(); button.focus(); }

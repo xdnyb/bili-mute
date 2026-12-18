@@ -62,7 +62,8 @@ test("generated scripts work together, share settings across hosts, and preserve
   await tick();
   assert.equal($(".mute").checked,false);
   assert.ok(!row.hasAttribute("data-bilimute-hidden"));
-  $("#close").click();
+  assert.equal($("#close"), null);
+  w.document.body.dispatchEvent(new w.Event("pointerdown", {bubbles:true}));
   assert.ok($("#sheet").hasAttribute("inert"));
   w.close();
   other.w.close();
@@ -281,7 +282,7 @@ test("returning mid-fade reverses the closing panel without a second hover delay
   const panel=$("#sheet");
   launch();
   await tick();
-  $("#close").click();
+  launch();
   assert.ok(panel.hasAttribute("inert"));
   panel.getAnimations=()=>[{transitionProperty:"opacity"}];
   entry.dispatchEvent(Object.assign(new w.Event("pointerenter"),{pointerType:"mouse"}));
