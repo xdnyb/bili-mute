@@ -1,10 +1,19 @@
 # BiliMute · 静音关注
 
-一款轻量级 B 站浏览器扩展，让你无需取关即可隐藏指定用户的动态。
+一款轻量级 B 站网页工具，支持桌面版 Chrome 和 Mac 上的 Safari，让你无需取关即可隐藏指定用户的动态。
 
 BiliMute 为 B 站网页添加了「不看」功能，支持自定义静音名单，过滤指定用户的动态及直播内容，同时保留原有的关注关系。你可以随时调整名单或暂停过滤。
 
 所有静音设置均保存在本地，不会修改你的 B 站账号数据。
+
+## 下载 v0.3.0
+
+| 浏览器 | 下载 | 安装方式 |
+| --- | --- | --- |
+| Chrome 桌面版 | [Chrome 扩展包](https://github.com/xdnyb/bili-mute/releases/download/v0.3.0-chrome/BiliMute-Chrome-v0.3.0.zip) | [加载已解压的扩展程序](#chrome) |
+| Safari（macOS） | [Safari 脚本包](https://github.com/xdnyb/bili-mute/releases/download/v0.3.0-safari/BiliMute-Safari-v0.3.0.zip) | [通过 Userscripts 安装](#safari) |
+
+两个版本都有相同的「不看」面板。按浏览器选择一个安装包即可。**升级或换浏览器前，请先[备份名单](#名单和隐私)。**
 
 ## 「不看」藏在哪儿？
 
@@ -18,15 +27,23 @@ BiliMute 为 B 站网页添加了「不看」功能，支持自定义静音名�
 
 想重新看某个人的动态？取消名字旁边的勾就好，备注还在。想暂时看看完整的动态页，关掉右上角的总开关就行。
 
-<sub>截图由 v0.2.9 脚本在本地演示页渲染。昵称和 UID 均为示例。</sub>
+<sub>截图由 v0.3.0 Safari 脚本在本地演示页渲染。昵称和 UID 均为示例。</sub>
 
-## 在 Mac 上用起来
+## 安装与更新
 
-**升级前请先备份名单。** 在「不看」里展开「导入 / 导出名单」，点击「导出并选中」，按 ⌘C 复制并保存到本地文本文件。更新后若名单为空，可粘贴备份并点击「合并导入」。
+### Chrome
 
-1. 从 App Store 安装免费的 [Userscripts](https://apps.apple.com/cn/app/userscripts/id1463298887)，打开应用，找到它的脚本目录。
-2. 下载 [BiliMute v0.2.9 脚本包](https://github.com/xdnyb/bili-mute/releases/download/v0.2.9/BiliMute-Userscripts-v0.2.9.zip)，解压后把 **两个** `.user.js` 文件一起放进脚本目录。
-3. 在 Safari 设置里启用 Userscripts，允许它访问你常用的 B 站页面。刷新首页和[动态页](https://t.bilibili.com/)，确认两个脚本都已启用。
+1. 解压 Chrome 扩展包，把包含 `manifest.json` 的文件夹放到固定位置。安装后请保留这个文件夹。
+2. 在地址栏打开 `chrome://extensions/`，开启「开发者模式」，点击「加载已解压的扩展程序」，选中上一步的文件夹。
+3. 刷新已打开的 B 站页面，把鼠标移到顶部的「不看」上即可管理名单。
+
+更新时将新版文件覆盖到原目录，在扩展管理页点击「重新加载」，再刷新 B 站。无需安装 Userscripts。
+
+### Safari
+
+1. 在 Mac 上从 App Store 安装免费的 [Userscripts](https://apps.apple.com/cn/app/userscripts/id1463298887)，打开应用，找到脚本目录。
+2. 解压 Safari 脚本包，将 **两个** `.user.js` 文件一起放进脚本目录。更新时在原目录覆盖同名文件。
+3. 在 Safari 设置里启用 Userscripts，允许访问你常用的 B 站页面。刷新首页和[动态页](https://t.bilibili.com/)，确认两个脚本都已启用。
 
 如果只打算在 B 站使用 Userscripts，可以在 Safari 的「设置 → 扩展 → Userscripts → 编辑网站」中允许 B 站，将「访问其他网站时」设为「拒绝」。这个设置也会影响 Userscripts 里的其他脚本。
 
@@ -39,9 +56,13 @@ BiliMute 为 B 站网页添加了「不看」功能，支持自定义静音名�
 
 ## 名单和隐私
 
-名单和备注保存在 Userscripts 的本地存储中。脚本按 UID 识别作者，无法确认时会保留内容。添加或刷新昵称时会向 B 站查询对应 UID，直播卡片缺少作者信息时会用房间号查询主播。BiliMute 没有自己的服务器，也不会替你取关或拉黑任何人。
+Chrome 将名单和备注保存在当前浏览器个人资料的扩展存储中，Safari 则通过 Userscripts 保存在本地。两个浏览器不会自动同步。
 
-换设备或重装前，记得在「导入 / 导出名单」里导出备份。升级时用新脚本覆盖同名文件即可。
+BiliMute 按 UID 识别作者，无法确认时会保留内容。添加或刷新昵称时会向 B 站查询对应 UID，直播卡片缺少作者信息时会用房间号查询主播。BiliMute 没有自己的服务器，也不会替你取关或拉黑任何人。
+
+**备份和迁移**：在「不看」里展开「导入 / 导出名单」，点击「导出并选中」，复制并保存到本地文本文件。在另一浏览器或更新后的面板中粘贴备份，点击「合并导入」。已有 UID 会跳过，只有空名单会同时恢复全局开关。
+
+Safari 曾出现覆盖脚本后名单显示为空的情况，原因仍在排查。更新后请核对名单，确认无误后再清理旧备份。
 
 ## 接下来想做的事
 
@@ -53,4 +74,4 @@ BiliMute 为 B 站网页添加了「不看」功能，支持自定义静音名�
 
 ---
 
-[下载与版本记录](https://github.com/xdnyb/bili-mute/releases) · [Userscripts 源码](https://github.com/xdnyb/bili-mute/tree/main/userscript) · [构建与测试说明](docs/development.md)
+[下载与版本记录](https://github.com/xdnyb/bili-mute/releases) · [Chrome 源码](chrome/) · [Safari 脚本源码](userscript/) · [共用面板](shared/) · [构建与测试说明](docs/development.md)

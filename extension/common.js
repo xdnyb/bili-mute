@@ -21,3 +21,29 @@ function readSettings(data) {
   }
   return { enabled: data.enabled !== false, hideBadge: data.hideBadge === true, hideLive: data.hideLive === true, hideHomeLive: data.hideHomeLive !== false, users };
 }
+
+async function fetchRoomUid(room) {
+  try {
+    const response = await fetch("https://api.live.bilibili.com/room/v1/Room/room_init?id=" + room, {
+      credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) return null;
+    const {code, data} = await response.json();
+    if (code !== 0 || ![data?.room_id, data?.short_id].some(id => String(id) === room)) return null;
+    const uid = String(data.uid);
+    return parseUid(uid) === uid ? uid : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchNickname(uid, signal) {
+  const response = await fetch("https://api.bilibili.com/x/web-interface/card?mid=" + uid + "&photo=false", {
+    credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal
+  });
+  if (!response.ok) throw new Error();
+  const {code, data} = await response.json();
+  const card = data?.card;
+  if (code !== 0 || String(card?.mid) !== uid || typeof card.name !== "string" || !card.name.trim()) throw new Error();
+  return card.name.trim();
+}

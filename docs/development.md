@@ -1,10 +1,14 @@
 # BiliMute 静音关注
 
-macOS Safari Web Extension，目标测试环境为 Safari 18.6。打开工具栏里的「静音关注」，输入正整数 UID 或个人空间链接（如 https://space.bilibili.com/42/dynamic），点击「添加」即可静音并查询昵称。暂停会保留名单，移除只删除对应记录。无需为扩展登录。
+Chrome 扩展和 Safari 用户脚本共用 `shared/` 中的面板和 `extension/` 中的过滤逻辑。运行 `npm run build` 生成 `dist/Chrome`、`dist/Userscripts` 和实验性的原生扩展 ZIP。详见 [Chrome 构建与测试](../chrome/README.md)。
+
+## Safari 原生扩展（实验版）
+
+目标测试环境为 Safari 18.6。打开工具栏里的「静音关注」，输入正整数 UID 或个人空间链接（如 https://space.bilibili.com/42/dynamic），点击「添加」即可静音并查询昵称。暂停会保留名单，移除只删除对应记录。无需为扩展登录。
 
 测试版在 HTTPS 的 bilibili.com 及其子域名运行，过滤顶部动态预览。仅在 t.bilibili.com 额外过滤动态列表、关注头像及正在直播列表。扩展没有后台服务，不修改关注关系。名单、昵称、备注和开关保存在 browser.storage.local，使用同一份扩展存储的 B 站账号共用名单。页面可以观察到哪些卡片被隐藏。
 
-## Safari 日常使用 · Userscripts 版（0.2.9 测试）
+## Safari 日常使用 · Userscripts 版（v0.3.0）
 
 1. 安装 [Userscripts](https://apps.apple.com/cn/app/userscripts/id1463298887)，打开应用。若已有脚本目录，复制 dist/Userscripts 中的两个 .user.js 文件到该目录。首次使用也可以直接把这个文件夹设为脚本目录。保持文件名不变，更新时在原位置替换。无需允许未签名的扩展。
 2. 在 Safari 设置 → 扩展启用 Userscripts，允许它访问要使用的 B 站站点，例如 www.bilibili.com、t.bilibili.com 和 space.bilibili.com。确认 Userscripts 面板里的 BiliMute 和 BiliMute-Author 均已启用。先记录原名单，停用旧 BiliMute，刷新已打开的网页。

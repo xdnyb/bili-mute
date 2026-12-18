@@ -1,4 +1,4 @@
-function mountPopup(root, storage, version) {
+function mountPopup(root, storage, version, getName = fetchNickname) {
 const $ = selector => root.querySelector(selector);
 const form = $("form");
 const toggle = $("#enabled");
@@ -30,16 +30,10 @@ async function lookup(uid) {
   const timeout = setTimeout(() => controller.abort(), 5000);
   render();
   try {
-    const response = await fetch("https://api.bilibili.com/x/web-interface/card?mid=" + uid + "&photo=false", {
-      credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal: controller.signal
-    });
-    if (!response.ok) throw new Error();
-    const {code, data} = await response.json();
-    const card = data?.card;
-    if (code !== 0 || String(card?.mid) !== uid || typeof card.name !== "string" || !card.name.trim()) throw new Error();
+    const name = await getName(uid, controller.signal);
     await update(async () => {
       if (pending.get(uid) === controller && settings.users.has(uid)) {
-        await storage.set({["name:" + uid]: card.name.trim()});
+        await storage.set({["name:" + uid]: name});
       }
     });
   } catch {

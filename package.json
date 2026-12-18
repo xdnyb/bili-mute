@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "test": "node --test",
-    "build": "sh build.sh && npm run build:userscripts",
+    "build": "sh build.sh && npm run build:userscripts && npm run build:chrome",
+    "build:chrome": "node chrome/build.mjs",
     "build:userscripts": "node userscript/build.mjs"
   },
   "devDependencies": {

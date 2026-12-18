@@ -1,4 +1,4 @@
-function startFilter(storage) {
+function startFilter(storage, resolveRoom = fetchRoomUid) {
   const feed = ".bili-dyn-list__item";
   const up = ".bili-dyn-up-list__item";
   const live = ".bili-dyn-live-users__container";
@@ -17,21 +17,6 @@ function startFilter(storage) {
   // Only resolve live links whose page metadata has no author ID.
   function roomNumber(card) {
     return card.getAttribute("href")?.match(/^(?:https:)?\/\/live\.bilibili\.com\/(?:blanc\/)?([1-9]\d{0,18})(?:[/?#]|$)/i)?.[1];
-  }
-
-  async function resolveRoom(room) {
-    try {
-      const response = await fetch("https://api.live.bilibili.com/room/v1/Room/room_init?id=" + room, {
-        credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal: AbortSignal.timeout(5000)
-      });
-      if (!response.ok) return null;
-      const {code, data} = await response.json();
-      if (code !== 0 || ![data?.room_id, data?.short_id].some(id => String(id) === room)) return null;
-      const uid = String(data.uid);
-      return parseUid(uid) === uid ? uid : null;
-    } catch {
-      return null;
-    }
   }
 
   function liveUid(card) {

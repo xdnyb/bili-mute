@@ -1,25 +1,9 @@
-// This file is bundled into the isolated Userscripts content world.
-const key = "bilimute.settings.v1";
-const listeners = new Set();
-async function readList() {
-  const data = await GM.getValue(key, {});
-  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid BiliMute settings");
-  return {...data};
-}
-async function changeList(values, removed = []) {
-  const data = Object.assign(await readList(), values);
-  for (const prop of removed) delete data[prop];
-  await GM.setValue(key, data);
-  for (const listener of listeners) listener(removed.length ? {removed:true} : values, "local");
-}
-const local = {get: readList, set: changeList, remove: keys => changeList({}, keys)};
-
 function mount() {
   if (document.getElementById("bilimute-panel")) return;
   const style = document.createElement("style");
   style.textContent = assets.filterCSS;
   document.documentElement.append(style);
-  const refresh = startFilter({local, onChanged:{addListener: fn => listeners.add(fn)}});
+  const refresh = startFilter(storage, queries.room);
   document.addEventListener("bilimute:ready", refresh, {once:true});
 
   const host = document.createElement("div");
@@ -165,7 +149,7 @@ function mount() {
     clearTimeout(timer);
     if (!sheet.hasAttribute("inert")) return;
     if (sync) sync();
-    else sync = mountPopup(root, local, assets.version);
+    else sync = mountPopup(root, storage.local, assets.version, queries.name);
     sheet.removeAttribute("inert");
     button.setAttribute("aria-expanded","true");
     position();
@@ -212,6 +196,9 @@ function mount() {
     refresh();
     if (!sheet.hasAttribute("inert")) sync?.();
   }
+  storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && !sheet.hasAttribute("inert")) sync?.();
+  });
   window.addEventListener("focus",syncTabs);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) syncTabs();
