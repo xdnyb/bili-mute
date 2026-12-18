@@ -1,15 +1,17 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<title>BiliMute · 静音关注</title>
+<title>测试版 · BiliMute 全局静音</title>
 <link rel="stylesheet" href="popup.css">
-<div class="stable"><img src="icon48.png" alt="" width="22" height="22"><strong>BiliMute</strong> 正式版 <span id="version"></span></div>
+<div class="beta"><img src="icon48.png" alt="" width="22" height="22"><strong>测试版</strong> BiliMute <span id="version"></span></div>
 <header>
   <h1>全局静音</h1>
   <label><span id="state">加载中</span><input type="checkbox" id="enabled" role="switch" aria-label="启用静音" disabled></label>
 </header>
 <p>隐藏动态页、顶部动态预览和关注直播中的更新。</p>
 <label class="badge"><input type="checkbox" id="hideBadge" disabled>全局隐藏动态红点和数字（含未静音的人）</label>
+<label class="badge"><input type="checkbox" id="hideLive" disabled>隐藏动态预览中整个「正在直播」栏</label>
+<label class="badge"><input type="checkbox" id="hideHomeLive" disabled>隐藏首页所有直播推荐卡片</label>
 <form>
   <div><input id="source" aria-label="UID 或个人空间链接" placeholder="输入 UID 或粘贴个人空间链接" autocomplete="off" required><button disabled>添加</button></div>
 </form>
@@ -18,6 +20,13 @@
 <h2>静音名单 <span id="count"></span></h2>
 <p class="hint">勾选即静音，取消勾选保留记录。</p>
 <ul></ul>
+<details>
+  <summary>导入 / 导出名单</summary>
+  <small>粘贴备份、旧版名单或每行一个 UID。已有记录保留。</small>
+  <textarea aria-label="名单备份" rows="4" placeholder="仅在本机处理，请妥善保存"></textarea>
+  <div><button id="importList">合并导入</button><button id="exportList">导出并选中</button></div>
+  <small id="transfer" role="status"></small>
+</details>
 <template id="row">
   <li>
     <div class="person">
@@ -35,5 +44,7 @@
   </li>
 </template>
 <script src="common.js"></script>
+<script src="backup.js"></script>
 <script src="popup.js"></script>
 </html>
+<script src="start.js"></script>

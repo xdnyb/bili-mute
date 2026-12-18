@@ -1,1 +1,12 @@
-{"name":"bilimute","private":true,"scripts":{"test":"node --test","build":"sh build.sh"},"devDependencies":{"jsdom":"^26.1.0"}}
+{
+  "name": "bilimute",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "build": "sh build.sh && npm run build:userscripts",
+    "build:userscripts": "node userscript/build.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}

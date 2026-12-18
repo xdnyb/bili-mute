@@ -4,10 +4,10 @@
     if (el.matches(".living-up-list > a.up-item")) {
       // The link targets a room, not a user. Bilibili keys each live tile by mid.
       const vnode = el.__vnode;
-      if (vnode?.el !== el) return;
-      const report = vnode.dirs?.find(d => d.value?.msg?.up_mid)?.value.msg;
-      if (report && String(report.up_mid) !== String(vnode.key)) return;
-      return vnode.key;
+      const key = vnode?.el === el ? vnode.key : null;
+      const report = vnode?.dirs?.find(d => d.value?.msg?.up_mid)?.value.msg;
+      if (report && key != null && String(report.up_mid) !== String(key)) return;
+      return report?.up_mid ?? key;
     }
     if (el.matches(".header-dynamic-list-item")) {
       const component = el.__vueParentComponent;

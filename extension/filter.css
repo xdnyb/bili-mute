@@ -2,3 +2,17 @@
 html[data-bilimute-badge] .dynamic-entry .trigger-icon-wrap > :is(.red-num, .red-point) {
   display: none !important;
 }
+
+/* Keep the ordinary 动态 heading when the page has no live list. */
+.dynamic-panel-popover .living-up-list:has(> .up-item[data-bilimute-hidden]):not(:has(> .up-item:not([data-bilimute-hidden]))),
+.dynamic-panel-popover .dynamic-header:has(+ .living-up-list > .up-item[data-bilimute-hidden]):not(:has(+ .living-up-list > .up-item:not([data-bilimute-hidden]))),
+html[data-bilimute-live] .dynamic-panel-popover .living-up-list,
+html[data-bilimute-live] .dynamic-panel-popover .dynamic-header:has(+ .living-up-list) {
+  display: none !important;
+}
+
+/* Remove the outer grid cell, including asynchronously inserted live cards. */
+html[data-bilimute-home-live] .bili-feed4-layout .feed-card:has(.bili-live-card),
+html[data-bilimute-home-live] .bili-feed4-layout .bili-feed-card:has(.bili-live-card) {
+  display: none !important;
+}

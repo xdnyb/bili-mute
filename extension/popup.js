@@ -1,11 +1,11 @@
-const $ = selector => document.querySelector(selector);
+function mountPopup(root, storage, version) {
+const $ = selector => root.querySelector(selector);
 const form = $("form");
 const toggle = $("#enabled");
 const statusLine = $("#status");
-const storage = browser.storage.local;
 let settings;
 const pending = new Map();
-$("#version").textContent = "v" + browser.runtime.getManifest().version;
+$("#version").textContent = "v" + version;
 
 // Serialize storage changes, but never block edits while waiting for Bilibili.
 let writes = Promise.resolve();
@@ -94,9 +94,11 @@ function createRow(uid) {
 }
 
 function render() {
-  toggle.disabled = $("#hideBadge").disabled = $("form button").disabled = false;
-  toggle.checked = settings.enabled;
-  $("#hideBadge").checked = settings.hideBadge;
+  $("form button").disabled = false;
+  for (const [input, key] of switches) {
+    input.disabled = false;
+    input.checked = settings[key];
+  }
   $("#state").textContent = settings.enabled ? "已启用" : "已暂停";
   $("#count").textContent = settings.users.size;
   const list = $("ul");
@@ -118,7 +120,8 @@ function render() {
   }
 }
 
-for (const [input, key] of [[toggle, "enabled"], [$("#hideBadge"), "hideBadge"]]) {
+const switches = ["enabled", "hideBadge", "hideLive", "hideHomeLive"].map(key => [$("#" + key), key]);
+for (const [input, key] of switches) {
   input.onchange = () => {
     const value = input.checked;
     update(() => storage.set({[key]: value}));
@@ -141,4 +144,28 @@ form.onsubmit = event => {
     if (settings.users.has(uid)) lookup(uid);
   });
 };
+const box = $("textarea");
+const message = $("#transfer");
+$("#exportList").onclick = () => {
+  if (!settings) return;
+  box.value = encodeBackup(settings);
+  box.focus();
+  box.select();
+  message.textContent = "已选中，请按 ⌘C 复制并保存。";
+};
+$("#importList").onclick = () => {
+  if (!settings) return;
+  const text = box.value;
+  message.textContent = "";
+  update(async () => {
+    let plan;
+    try { plan = importBackup(text, readSettings(await storage.get(null))); }
+    catch (error) { message.textContent = error.message; return; }
+    if (plan.count) await storage.set(plan.data);
+    message.textContent = "新增 " + plan.count + " 人，重复 UID 已跳过。";
+    if (plan.count) box.value = "";
+  });
+};
 update();
+return () => update();
+}

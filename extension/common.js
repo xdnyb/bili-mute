@@ -19,5 +19,5 @@ function readSettings(data) {
       muted: data["paused:" + uid] !== true
     });
   }
-  return { enabled: data.enabled !== false, hideBadge: data.hideBadge === true, users };
+  return { enabled: data.enabled !== false, hideBadge: data.hideBadge === true, hideLive: data.hideLive === true, hideHomeLive: data.hideHomeLive !== false, users };
 }
