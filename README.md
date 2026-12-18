@@ -22,8 +22,10 @@ BiliMute 为 B 站网页添加了「不看」功能，支持自定义静音名�
 
 ## 在 Mac 上用起来
 
+**升级前请先备份名单。** 在「不看」里展开「导入 / 导出名单」，点击「导出并选中」，按 ⌘C 复制并保存到本地文本文件。更新后若名单为空，可粘贴备份并点击「合并导入」。
+
 1. 从 App Store 安装免费的 [Userscripts](https://apps.apple.com/cn/app/userscripts/id1463298887)，打开应用，找到它的脚本目录。
-2. 下载 [BiliMute v0.2.8 脚本包](https://github.com/xdnyb/bili-mute/releases/download/v0.2.8/BiliMute-Userscripts-v0.2.8.zip)，解压后把 **两个** `.user.js` 文件一起放进脚本目录。
+2. 下载 [BiliMute v0.2.9 脚本包](https://github.com/xdnyb/bili-mute/releases/download/v0.2.9/BiliMute-Userscripts-v0.2.9.zip)，解压后把 **两个** `.user.js` 文件一起放进脚本目录。
 3. 在 Safari 设置里启用 Userscripts，允许它访问你常用的 B 站页面。刷新首页和[动态页](https://t.bilibili.com/)，确认两个脚本都已启用。
 
 如果只打算在 B 站使用 Userscripts，可以在 Safari 的「设置 → 扩展 → Userscripts → 编辑网站」中允许 B 站，将「访问其他网站时」设为「拒绝」。这个设置也会影响 Userscripts 里的其他脚本。
@@ -51,4 +53,4 @@ BiliMute 为 B 站网页添加了「不看」功能，支持自定义静音名�
 
 ---
 
-[下载与版本记录](https://github.com/xdnyb/bili-mute/releases) · [Userscripts 源码](https://github.com/xdnyb/bili-mute/tree/develop/userscript) · [构建与测试说明](docs/development.md)
+[下载与版本记录](https://github.com/xdnyb/bili-mute/releases) · [Userscripts 源码](https://github.com/xdnyb/bili-mute/tree/main/userscript) · [构建与测试说明](docs/development.md)

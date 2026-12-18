@@ -4,7 +4,7 @@ macOS Safari Web Extension，目标测试环境为 Safari 18.6。打开工具栏
 
 测试版在 HTTPS 的 bilibili.com 及其子域名运行，过滤顶部动态预览。仅在 t.bilibili.com 额外过滤动态列表、关注头像及正在直播列表。扩展没有后台服务，不修改关注关系。名单、昵称、备注和开关保存在 browser.storage.local，使用同一份扩展存储的 B 站账号共用名单。页面可以观察到哪些卡片被隐藏。
 
-## Safari 日常使用 · Userscripts 版（0.2.8 测试）
+## Safari 日常使用 · Userscripts 版（0.2.9 测试）
 
 1. 安装 [Userscripts](https://apps.apple.com/cn/app/userscripts/id1463298887)，打开应用。若已有脚本目录，复制 dist/Userscripts 中的两个 .user.js 文件到该目录。首次使用也可以直接把这个文件夹设为脚本目录。保持文件名不变，更新时在原位置替换。无需允许未签名的扩展。
 2. 在 Safari 设置 → 扩展启用 Userscripts，允许它访问要使用的 B 站站点，例如 www.bilibili.com、t.bilibili.com 和 space.bilibili.com。确认 Userscripts 面板里的 BiliMute 和 BiliMute-Author 均已启用。先记录原名单，停用旧 BiliMute，刷新已打开的网页。
@@ -30,7 +30,7 @@ macOS Safari Web Extension，目标测试环境为 Safari 18.6。打开工具栏
 
 [Safari 18.4 起支持临时加载](https://webkit.org/blog/16574/)。按 [Apple 测试说明](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)，退出 Safari 或经过 24 小时后，临时扩展会被移除。不要用临时安装验证跨重启持久化。
 
-## 免费本机应用试验（develop）
+## 免费本机应用试验
 
 运行 `sh macos/build.sh`，脚本在 dist 下建立独立目录并打印 BiliMute.app 路径。使用本机 Command Line Tools 编译，采用本地 ad hoc 签名，没有 Apple 开发者证书或公证。仅用于在构建机器上测试。应用与嵌入的扩展均开启沙盒。
 
@@ -50,7 +50,7 @@ xcrun safari-web-extension-packager "$PWD/extension" --macos-only --app-name Bil
 
 旧版 Xcode 的工具名为 safari-web-extension-converter。按 [Apple 打包说明](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) 生成工程，在 Xcode 为宿主和扩展配置签名团队与唯一标识，选择 My Mac 运行宿主应用，再在 Safari 设置中启用扩展并授权动态页。保持相同的扩展标识和安装，避免同时加载临时版。ZIP 中只有 Web Extension 资源，不含已签名的应用。
 
-## 0.2.8 测试版 · 编辑名单和查询昵称
+## 0.2.9 测试版 · 编辑名单和查询昵称
 
 - 勾选名单中的 UP 主即可静音。取消勾选后恢复显示，保留记录和备注。总开关暂停期间不执行过滤，重新启用后沿用每人的勾选状态。顶部的动态角标选项仍然对全部人有效。
 - 点击「编辑」修改或清空备注，也可「刷新昵称」。旧名单默认勾选并保留备注。不会批量查询旧名单。
@@ -61,7 +61,7 @@ xcrun safari-web-extension-packager "$PWD/extension" --macos-only --app-name Bil
 
 在 Safari 扩展设置里找「测试版 · BiliMute 全局静音」，图标是带斜线的小电视，弹窗顶部有橙色测试版横幅和版本号。
 
-这是 develop 分支的测试包，稳定版仍为 v0.2.1。测试时先停用旧版，保留原安装。新加载的临时扩展可能有独立存储，请先添加一位有近期更新的 UP 主。结束后停用测试版，重新启用原版并刷新页面。无需修改源码。
+原生扩展仍为测试包，最后一个原生稳定版为 v0.2.1。测试时先停用旧版，保留原安装。新加载的临时扩展可能有独立存储，请先添加一位有近期更新的 UP 主。结束后停用测试版，重新启用原版并刷新页面。无需修改源码。
 
 - 在首页、视频页和空间页悬停顶部「动态」，确认静音对象的视频、专栏更新和可识别的直播入口消失。重复开关悬浮窗、滚动加载，确认其他作者及页面正文正常。
 - 在动态页检查关注头像、正在直播列表及原有信息流。「全部动态」应保留。暂停、恢复、移除后再次检查。
