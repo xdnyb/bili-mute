@@ -19,7 +19,10 @@ function readSettings(data) {
       muted: data["paused:" + uid] !== true
     });
   }
-  return { enabled: data.enabled !== false, hideBadge: data.hideBadge === true, hideLive: data.hideLive === true, hideHomeLive: data.hideHomeLive !== false, users };
+  // Older installs defaulted to hiding all home live cards without writing the flag.
+  const hideHomeLive = typeof data.hideHomeLive === "boolean" ? data.hideHomeLive :
+    users.size > 0 || ["enabled", "hideBadge", "hideLive"].some(key => typeof data[key] === "boolean");
+  return { enabled: data.enabled !== false, hideBadge: data.hideBadge === true, hideLive: data.hideLive === true, hideHomeLive, users };
 }
 
 async function fetchRoomUid(room) {

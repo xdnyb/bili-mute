@@ -4,8 +4,19 @@ function startFilter(storage, resolveRoom = fetchRoomUid) {
   const live = ".bili-dyn-live-users__container";
   const preview = 'a[data-mod="top_right_bar_window_dynamic"][data-idx="content"]';
   const liveTile = ".living-up-list > a.up-item";
+  const home = ["www.bilibili.com", "bilibili.com"].includes(location.hostname)
+    && ["/", "/index.html", "/index.htm"].includes(location.pathname);
+  // Track the outer cell so a recycled slot can return to displaying video.
+  const homeCell = [
+    ".feed-card", ".bili-feed-card:not(.feed-card *)",
+    ".bili-live-card:not(.feed-card *, .bili-feed-card *)",
+    ".recommended-container_floor-aside .container > .bili-video-card",
+    ".recommended-container_floor-aside .container > .floor-single-card"
+  ].join(",");
+  let hideHomeLive = false;
   const rows = [preview, liveTile];
   if (location.hostname === "t.bilibili.com") rows.push(feed, up, live);
+  if (home) rows.push(homeCell);
   const selector = rows.join(",");
   const marker = "data-bilimute-hidden";
   const tracked = selector + ",[" + marker + "]";
@@ -24,6 +35,10 @@ function startFilter(storage, resolveRoom = fetchRoomUid) {
     const uid = pageUid(card);
     const room = roomNumber(card);
     if (uid || !room) return uid;
+    return roomUid(card, room);
+  }
+
+  function roomUid(card, room) {
     const cached = rooms.get(room);
     if (cached && cached.expires > Date.now()) {
       cached.waiting?.add(card);
@@ -36,7 +51,7 @@ function startFilter(storage, resolveRoom = fetchRoomUid) {
       entry.expires = Date.now() + (id ? 600000 : 30000);
       const waiting = entry.waiting;
       entry.waiting = null;
-      for (const tile of waiting) if (roomNumber(tile) === room) apply(tile, false);
+      for (const tile of waiting) apply(tile, false);
     });
     return null;
   }
@@ -86,8 +101,136 @@ function startFilter(storage, resolveRoom = fetchRoomUid) {
     return id && parseUid(id) === id ? id : null;
   }
 
+  // Only reorder visually. Vue owns the original nodes, links and listeners.
+  const gridSelector = ".recommended-container_floor-aside .container";
+  const videos = new WeakSet();
+  const gap = "data-bilimute-gap";
+  const scheduled = new Set();
+
+  // Bilibili checks the bottom of its loading skeleton on scroll (200 ms throttle).
+  // Try once per grid. Gaps migrate to the tail, so retrying could load forever.
+  const requested = new WeakSet();
+  function requestMore(grid) {
+    if (requested.has(grid) || !grid.querySelector(":scope > .load-more-anchor")) return;
+    requested.add(grid);
+    setTimeout(() => {
+      const anchor = grid.querySelector(":scope > .load-more-anchor");
+      if (!grid.isConnected || !anchor || !grid.querySelector(":scope > [" + gap + "]")) {
+        requested.delete(grid);
+        return;
+      }
+      const { bottom, height } = anchor.getBoundingClientRect();
+      if (!height || bottom <= 0) return;
+      if (bottom > window.innerHeight) {
+        anchor.style.setProperty("--bilimute-lift", (window.innerHeight - bottom) + "px");
+        setTimeout(() => anchor.style.removeProperty("--bilimute-lift"), 300);
+      }
+      document.dispatchEvent(new Event("scroll", { bubbles: true }));
+    }, 500);
+  }
+
+  function arrange(grid) {
+    scheduled.delete(grid);
+    if (!grid.isConnected) return;
+    const cells = Array.from(grid.children);
+    const hasGaps = cells.some(el => el.hasAttribute(gap));
+    // Read native margins again after a resize or a recommendation refresh.
+    for (const el of cells) {
+      if (!el.hasAttribute("data-bilimute-order")) continue;
+      el.removeAttribute("data-bilimute-order");
+      el.style.removeProperty("--bilimute-order");
+      el.style.removeProperty("--bilimute-top");
+    }
+    if (!hasGaps) return;
+
+    const positions = [];
+    const available = [];
+    const placeholders = [];
+    cells.forEach((el, index) => {
+      const empty = el.hasAttribute(gap);
+      if (!empty && !videos.has(el)) return;
+      const style = getComputedStyle(el);
+      // Bilibili keeps extra cards hidden at narrower breakpoints.
+      if (style.display === "none") return;
+      positions.push({index, top:style.marginTop});
+      (empty ? placeholders : available).push(el);
+    });
+    if (!placeholders.length) return;
+    const next = cells.slice();
+    const margins = new Map();
+    available.concat(placeholders).forEach((el, i) => {
+      const {index, top} = positions[i];
+      next[index] = el;
+      if (el !== cells[index]) margins.set(el, top);
+    });
+    const firstGap = cells[positions[available.length].index];
+    if (firstGap.matches(".feed-card, .floor-single-card") &&
+        !cells.slice(0, positions[available.length].index).some(el => el.matches(".bili-feed-card"))) {
+      requestMore(grid);
+    }
+    if (!margins.size) return;
+    next.forEach((el, index) => {
+      el.setAttribute("data-bilimute-order", "");
+      el.style.setProperty("--bilimute-order", index);
+      if (margins.has(el)) el.style.setProperty("--bilimute-top", margins.get(el));
+    });
+  }
+
+  function schedule(grid) {
+    if (!grid || scheduled.has(grid)) return;
+    scheduled.add(grid);
+    queueMicrotask(() => arrange(grid));
+  }
+
+  if (home) window.addEventListener("resize", () => {
+    document.querySelectorAll(gridSelector).forEach(schedule);
+  });
+
+  function hideRecommendation(cell) {
+    videos.delete(cell);
+    // A live recommendation may share its outer wrapper with a video.
+    const live = cell.matches(".bili-live-card") || cell.querySelector(
+      ".bili-live-card, .bili-live-card__wrap, .bili-live-card__info--living, .bili-live-card__image--link, .floor-card .info-container .living"
+    );
+    const video = cell.matches(".bili-video-card") ? cell : cell.querySelector(".bili-video-card");
+    const cover = cell.querySelector("a[href*='live.bilibili.com/']");
+    const room = cover && roomNumber(cover);
+    const liveBadge = !live && !cell.querySelector("a[href*='/video/']") && /直播中/.test(cell.textContent) &&
+      [...cell.querySelectorAll("span,div,em,i,b")].some(el =>
+        !el.childElementCount && el.textContent.trim() === "直播中");
+    const liveCover = room && (!video || cover.matches("[class*='image--link']") ||
+      cover.querySelector("picture,img"));
+    if (live || liveBadge || liveCover) {
+      if (hideHomeLive) return true;
+      const owner = cell.querySelector(".info-container a.sub-title[href*='space.bilibili.com/']") ||
+        cell.querySelector("a.bili-live-card__info--uname[href], a.bili-video-card__info--owner[href], a[href*='space.bilibili.com/']");
+      const uid = owner && parseUid(owner.getAttribute("href"));
+      if (uid) return muted.has(uid);
+      return !!room && muted.has(roomUid(cell, room));
+    }
+    if (!video || video.querySelector(".bili-video-card__info--ad, .bili-video-card__info--creative-ad, .bili-video-card__ad, [data-ad-id]")) return false;
+    const owners = video.querySelectorAll("a.bili-video-card__info--owner[href]");
+    if (owners.length !== 1) return false;
+    const href = owners[0].getAttribute("href");
+    const uid = parseUid(href);
+    if (!uid || !href.includes("//space.bilibili.com/")) return false;
+    if (video.querySelector('a[href*="/video/"]')) videos.add(cell);
+    return muted.has(uid);
+  }
+
   function apply(card, retry = true) {
     if (!card.isConnected) return;
+    if (home && card.matches(homeCell)) {
+      const grid = card.parentElement?.matches(gridSelector) ? card.parentElement : null;
+      const wasGap = card.hasAttribute(gap);
+      const wasVideo = videos.has(card);
+      const hidden = (hideHomeLive || muted.size > 0) && hideRecommendation(card);
+      if (!hideHomeLive && !muted.size) videos.delete(card);
+      card.toggleAttribute(marker, hidden);
+      card.toggleAttribute(gap, hidden && !!grid);
+      if (grid && (wasGap !== hidden || wasVideo !== videos.has(card))) schedule(grid);
+      return;
+    }
     const id = muted.size && card.matches(selector) ? author(card) : null;
     card.toggleAttribute(marker, muted.has(id));
     // The site's Vue 2 log directive binds asynchronously after insertion.
@@ -99,6 +242,7 @@ function startFilter(storage, resolveRoom = fetchRoomUid) {
   const observer = new MutationObserver(records => {
     const dirty = new Set();
     for (const record of records) {
+      if (home && record.type === "childList" && record.target.matches?.(gridSelector)) schedule(record.target);
       const parent = record.target.closest?.(selector);
       if (parent) dirty.add(parent);
       if (record.target.hasAttribute?.(marker)) dirty.add(record.target);
@@ -124,16 +268,17 @@ function startFilter(storage, resolveRoom = fetchRoomUid) {
     if (settings.enabled) {
       for (const [uid, user] of settings.users) if (user.muted) muted.add(uid);
     }
-    const home = location.hostname === "www.bilibili.com" && location.pathname === "/";
-    document.documentElement?.toggleAttribute("data-bilimute-home-live", home && settings.enabled && settings.hideHomeLive);
+    hideHomeLive = home && settings.enabled && settings.hideHomeLive;
+    document.documentElement?.toggleAttribute("data-bilimute-home-live", hideHomeLive);
     hideLive = settings.enabled && settings.hideLive;
     document.documentElement?.toggleAttribute("data-bilimute-live", hideLive);
     document.documentElement?.toggleAttribute("data-bilimute-badge", settings.enabled && settings.hideBadge);
     observer.disconnect();
-    if (muted.size) observer.observe(document, {
+    if (muted.size || hideHomeLive) observer.observe(document, {
       childList: true, subtree: true, attributes: true, attributeFilter: ["data-mid", "data-orig", "href", "data-mod", "data-idx"]
     });
     document.querySelectorAll(tracked).forEach(card => apply(card));
+    if (home) document.querySelectorAll(gridSelector).forEach(schedule);
   }
 
   storage.onChanged.addListener((changes, area) => {

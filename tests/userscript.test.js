@@ -290,3 +290,189 @@ test("returning mid-fade reverses the closing panel without a second hover delay
   assert.equal(entry.querySelector("button").getAttribute("aria-expanded"),"true");
   w.close();
 });
+
+test("home live switch covers alternate layouts, reused slots and empty lists", async () => {
+  const {w,launch,$}=openPage({"bilimute.settings.v1":{hideHomeLive:true}},"www.bilibili.com");
+  await tick();
+  const cell=w.document.createElement("div");
+  cell.className="feed-card";
+  w.document.body.append(cell);
+  cell.innerHTML='<div class="bili-feed-card"><div class="bili-live-card__wrap"></div></div>';
+  await tick();
+  assert.ok(cell.hasAttribute("data-bilimute-hidden"));
+  cell.innerHTML='<a href="//live.bilibili.com/51?from=home">直播</a>';
+  await tick();
+  assert.ok(cell.hasAttribute("data-bilimute-hidden"));
+  cell.innerHTML='<div class="bili-video-card"><a href="//live.bilibili.com/51">直播回放</a></div>';
+  await tick();
+  assert.ok(!cell.hasAttribute("data-bilimute-hidden"));
+  cell.innerHTML='<div class="bili-live-card"></div>';
+  launch();
+  await tick();
+  $("#enabled").click();
+  await tick();
+  assert.equal(w.getComputedStyle(cell).display,"block");
+  w.close();
+});
+
+test("home live cards follow the list with all-live hiding off, including after swapping authors", async () => {
+  const {w}=openPage({"bilimute.settings.v1":{"uid:42":"",hideHomeLive:false}},"www.bilibili.com");
+  const cell=w.document.createElement("div");
+  cell.className="feed-card";
+  cell.innerHTML='<div class="bili-feed-card"><div class="bili-live-card"><a class="bili-live-card__info--uname" href="//space.bilibili.com/42?from=home"></a></div></div>';
+  w.document.body.append(cell);
+  await tick();
+  assert.ok(cell.hasAttribute("data-bilimute-hidden"));
+  cell.querySelector("a").href="https://space.bilibili.com/99";
+  await tick();
+  assert.ok(!cell.hasAttribute("data-bilimute-hidden"));
+  w.AbortSignal.timeout=()=>new w.AbortController().signal;
+  w.fetch=async()=>({ok:true,json:async()=>({code:0,data:{room_id:51,uid:42}})});
+  cell.innerHTML='<div class="bili-live-card"><a href="https://live.bilibili.com/51"></a></div>';
+  await tick();
+  assert.ok(cell.hasAttribute("data-bilimute-hidden"));
+  w.close();
+});
+
+test("home videos use owner links, react to reused slots and respect individual pause", async()=>{
+  const {w,launch,$}=openPage({"bilimute.settings.v1":{"uid:42":"",hideHomeLive:false}},"www.bilibili.com");
+  const cell=w.document.createElement("div");
+  cell.className="feed-card";
+  cell.innerHTML='<div class="bili-feed-card"><div class="bili-video-card is-rcmd"><a class="bili-video-card__info--owner" href="//space.bilibili.com/42">示例</a></div></div>';
+  w.document.body.append(cell);
+  const owner=cell.querySelector("a");
+  const hidden=()=>cell.hasAttribute("data-bilimute-hidden");
+  launch();
+  await tick();
+  assert.ok(hidden());
+  $(".mute").click();
+  await tick();
+  assert.ok(!hidden());
+  $(".mute").click();
+  await tick();
+  assert.ok(hidden());
+  owner.href="https://space.bilibili.com/43";
+  await tick();
+  assert.ok(!hidden());
+  owner.href="https://space.bilibili.com/42?from=home";
+  await tick();
+  assert.ok(hidden());
+  owner.remove();
+  await tick();
+  assert.ok(!hidden());
+  w.close();
+});
+
+test("mixed live/video wrappers collapse with the master live option or matching UID", async()=>{
+  const {w,launch,$}=openPage({"bilimute.settings.v1":{"uid:42":""}},"www.bilibili.com");
+  const grid=w.document.createElement("div");
+  grid.innerHTML=[42,99].map(id=>'<div class="feed-card"><div class="bili-video-card"><a href="//live.bilibili.com/51"><img></a><span>直播中</span><a href="//space.bilibili.com/'+id+'"></a></div></div>').join("")+
+    '<div class="feed-card"><div class="bili-video-card"><a href="/video/BV1"><span>直播中</span></a></div></div>';
+  w.document.body.append(grid);
+  const state=()=>[...grid.children].map(c=>c.hasAttribute("data-bilimute-hidden"));
+  launch();
+  await tick();
+  assert.deepEqual(state(),[true,true,false]);
+  $("#hideHomeLive").click();
+  await tick();
+  assert.deepEqual(state(),[true,false,false]);
+  $(".mute").click();
+  await tick();
+  assert.deepEqual(state(),[false,false,false]);
+  w.close();
+});
+
+test("home grid pins ads and live, restores originals and fills gaps after loading more", async()=>{
+  const {w,launch,$}=openPage({"bilimute.settings.v1":{hideHomeLive:false}},"www.bilibili.com");
+  const main=w.document.querySelector("main");
+  main.className="recommended-container_floor-aside";
+  const grid=w.document.createElement("div");
+  grid.className="container";
+  const video=id=>`<div class="bili-video-card"><a href="/video/BV${id}">视频</a><a class="bili-video-card__info--owner" href="//space.bilibili.com/${id}">作者</a></div>`;
+  grid.innerHTML=`<div class="recommended-swipe"></div>
+    <div class="feed-card">${video(11)}</div>
+    <div class="feed-card">${video(12)}<span></span></div>
+    <div class="feed-card">${video(13)}</div>
+    <div class="floor-single-card"><div class="floor-card single-card">
+      <div class="info-container"><div class="living">直播中</div>
+      <a class="sub-title" href="//space.bilibili.com/42">主播</a></div></div></div>`;
+  const [swipe,first,ad,second,live]=grid.children;
+  ad.querySelector(".bili-video-card").insertAdjacentHTML("beforeend",'<span class="bili-video-card__info--ad">广告</span>');
+  main.append(grid);
+  w.fetch=async()=>({ok:false});
+  const gap=el=>el.hasAttribute("data-bilimute-gap");
+  const order=el=>el.style.getPropertyValue("--bilimute-order");
+  const add=async uid=>{
+    $("#source").value=uid;
+    $("form").requestSubmit();
+    await tick();
+  };
+  launch();
+  await tick();
+  await add("11");
+  assert.ok(gap(first) && !gap(live));
+  assert.deepEqual([swipe,second,ad,first,live].map(order),["0","1","2","3","4"]);
+  await add("42");
+  assert.ok(gap(live));
+  const extra=w.document.createElement("div");
+  extra.className="bili-feed-card";
+  extra.innerHTML=video(14);
+  grid.append(extra);
+  await tick();
+  assert.equal(order(extra),"3");
+  first.innerHTML=video(15);
+  await tick();
+  assert.ok(!gap(first) && gap(live));
+  assert.equal(order(extra),"4");
+  assert.equal(order(live),"5");
+  $(".mute").click();
+  await tick();
+  assert.ok(!gap(live));
+  assert.equal(order(extra),"");
+  $("#hideHomeLive").click();
+  await tick();
+  assert.ok(gap(live));
+  $("#enabled").click();
+  await tick();
+  assert.equal(grid.querySelectorAll("[data-bilimute-order],[data-bilimute-gap]").length,0);
+  assert.deepEqual([...grid.children],[swipe,first,ad,second,live,extra]);
+  w.close();
+});
+
+test("fresh profile keeps other live creators after the first edit and reload", async()=>{
+  const db={};
+  const {w,launch,$}=openPage(db,"www.bilibili.com");
+  launch();
+  await tick();
+  assert.equal($("#hideHomeLive").checked,false);
+  assert.deepEqual(db,{});
+  w.fetch=async()=>({ok:false});
+  $("#source").value="42";
+  $("form").requestSubmit();
+  await tick();
+  assert.equal(db["bilimute.settings.v1"].hideHomeLive,false);
+  w.close();
+  const reopened=openPage(db,"www.bilibili.com");
+  reopened.launch();
+  await tick();
+  assert.equal(reopened.$("#hideHomeLive").checked,false);
+  assert.equal(reopened.$("#count").textContent,"1");
+  reopened.w.close();
+});
+
+test("upgrade honors saved live settings and preserves the old default after removing the last UID",async()=>{
+  for (const [data,expected] of [[{"uid:42":""},true],[{hideBadge:false},true],
+      [{hideHomeLive:true},true],[{"uid:42":"",hideHomeLive:false},false]]) {
+    const db={"bilimute.settings.v1":data};
+    const {w,launch,$}=openPage(db,"www.bilibili.com");
+    launch();
+    await tick();
+    assert.equal($("#hideHomeLive").checked,expected);
+    assert.equal(db["bilimute.settings.v1"],data);
+    if ($(".remove")) $(".remove").click();
+    else $("#hideBadge").click();
+    await tick();
+    assert.equal(db["bilimute.settings.v1"].hideHomeLive,expected);
+    w.close();
+  }
+});

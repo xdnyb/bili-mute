@@ -6,14 +6,14 @@ BiliMute 为 B 站网页添加了「不看」功能，支持自定义静音名�
 
 所有静音设置均保存在本地，不会修改你的 B 站账号数据。
 
-## 下载 v0.3.0
+## 下载 v0.3.1
 
 | 浏览器 | 下载 | 安装方式 |
 | --- | --- | --- |
-| Chrome 桌面版 | [Chrome 扩展包](https://github.com/xdnyb/bili-mute/releases/download/v0.3.0-chrome/BiliMute-Chrome-v0.3.0.zip) | [加载已解压的扩展程序](#chrome) |
-| Safari（macOS） | [Safari 脚本包](https://github.com/xdnyb/bili-mute/releases/download/v0.3.0-safari/BiliMute-Safari-v0.3.0.zip) | [通过 Userscripts 安装](#safari) |
+| Chrome 桌面版 | [Chrome 扩展包](https://github.com/xdnyb/bili-mute/releases/download/v0.3.1-chrome/BiliMute-Chrome-v0.3.1.zip) | [加载已解压的扩展程序](#chrome) |
+| Safari（macOS） | [Safari 脚本包](https://github.com/xdnyb/bili-mute/releases/download/v0.3.1-safari/BiliMute-Safari-v0.3.1.zip) | [通过 Userscripts 安装](#safari) |
 
-两个版本都有相同的「不看」面板。按浏览器选择一个安装包即可。**升级或换浏览器前，请先[备份名单](#名单和隐私)。**
+两个版本都有相同的「不看」面板。只需下载对应浏览器的一个 ZIP。GitHub 自动列出的两份 Source code 是项目源码，安装时可以跳过。**升级或换浏览器前，请先[备份名单](#名单和隐私)。**
 
 ## 「不看」藏在哪儿？
 
@@ -33,26 +33,45 @@ BiliMute 为 B 站网页添加了「不看」功能，支持自定义静音名�
 
 ### Chrome
 
-1. 解压 Chrome 扩展包，把包含 `manifest.json` 的文件夹放到固定位置。安装后请保留这个文件夹。
-2. 在地址栏打开 `chrome://extensions/`，开启「开发者模式」，点击「加载已解压的扩展程序」，选中上一步的文件夹。
-3. 刷新已打开的 B 站页面，把鼠标移到顶部的「不看」上即可管理名单。
+1. 解压下载的文件。Windows 上可以右键点「全部解压」，Mac 上双击即可。把解压后的文件夹放到固定位置，例如「文档」里，安装后也要保留。
+2. 将 `chrome://extensions/` 复制到 Chrome 顶部地址栏，按回车。
+3. 打开右上角的「开发者模式」，点击「加载已解压的扩展程序」。
+4. 选择解压后能直接看到 `manifest.json` 的那一层文件夹。选整个文件夹即可，无需打开里面的文件。
+
+刷新 B 站首页，鼠标移到「创作中心」旁边的「不看」即可管理名单。
 
 更新时将新版文件覆盖到原目录，在扩展管理页点击「重新加载」，再刷新 B 站。无需安装 Userscripts。
 
 ### Safari
 
-1. 在 Mac 上从 App Store 安装免费的 [Userscripts](https://apps.apple.com/cn/app/userscripts/id1463298887)，打开应用，找到脚本目录。
-2. 解压 Safari 脚本包，将 **两个** `.user.js` 文件一起放进脚本目录。更新时在原目录覆盖同名文件。
-3. 在 Safari 设置里启用 Userscripts，允许访问你常用的 B 站页面。刷新首页和[动态页](https://t.bilibili.com/)，确认两个脚本都已启用。
+1. 从 Mac App Store 安装免费的 [Userscripts](https://apps.apple.com/cn/app/userscripts/id1463298887)。它负责帮 Safari 运行 BiliMute。
+2. 双击下载的压缩包解压。如果已经是文件夹，直接打开。里面应有 `BiliMute.user.js` 和 `BiliMute-Author.user.js`，两个都要保留，无需打开或编辑。
+3. 打开 Userscripts 应用，查看它存放脚本的文件夹。把上一步的两个文件一起拖进去。如果是第一次设置，也可以直接选解压后的文件夹，以后请保留它。
+4. 打开 Safari → 设置 → 扩展，勾选 **Userscripts**。这里找 Userscripts 就对了，BiliMute 不会单独列出来。
+5. 打开 [B 站首页](https://www.bilibili.com/) 和 [动态页](https://t.bilibili.com/)，按提示允许 Userscripts 访问这两个网站。点 Safari 工具栏里的 Userscripts 图标，确认 BiliMute 和 BiliMute-Author 都已开启。
+
+刷新 B 站首页，鼠标移到「创作中心」旁边的「不看」即可管理名单。
+
+更新时在原来的 Userscripts 文件夹里覆盖两个同名文件，再刷新 B 站并核对名单。
 
 如果只打算在 B 站使用 Userscripts，可以在 Safari 的「设置 → 扩展 → Userscripts → 编辑网站」中允许 B 站，将「访问其他网站时」设为「拒绝」。这个设置也会影响 Userscripts 里的其他脚本。
+
+## 首页推荐怎么补位？
+
+把 UP 主加入「不看」，当前首页里能识别出作者的视频和直播就会隐藏，无需刷新。想隐藏首页所有直播？勾选「隐藏首页所有直播推荐卡片」即可。新安装默认关闭，升级会保留已有选择。
+
+<img src="docs/images/home-fill.png" width="900" alt="首页补位示意。隐藏右下角的直播后，原位短暂显示灰色占位，下一批普通视频中的 E 随后补上。">
+
+普通视频按顺序向前补，保留的直播和广告留在原位。首批推荐不够时，BiliMute 会尝试让 B 站提前加载一次，无需手动下滑，也不会点击「换一换」。如果没有加载到可用视频，灰色占位会保留到后续滚动加载。
+
+<sub>色块仅示意卡片位置。</sub>
 
 ## 哪些地方会变？
 
 - **动态页和顶部动态预览**会隐藏名单里的 UP 主发布的内容，包括他们主动转发的动态。其他人转发他们的内容仍会显示。
-- **正在直播**默认只隐藏名单里的主播。首页的直播推荐卡片则默认全部隐藏，两项可以分开设置。
+- **正在直播**默认只隐藏名单里的主播。新安装时，首页也只隐藏能确认来自名单的直播。勾选「隐藏首页所有直播推荐卡片」后，首页不再显示任何主播的直播推荐。这个选项不影响顶部动态预览。
 - **动态红点和数字**默认保留。B 站给的是汇总数，没法准确减掉某个人的更新。勾选隐藏后，其他人的动态提醒也会一起消失。
-- **普通视频推荐、搜索结果和个人空间**保持原样，所以偶尔还是会遇见他们。脚本只在网页上生效，不影响手机上的 B 站 App。
+- **首页普通视频**按发布者的空间链接匹配名单。视频播放页的相关推荐、搜索结果和个人空间保持原样。脚本只在网页上生效，不影响手机上的 B 站 App。
 
 ## 名单和隐私
 

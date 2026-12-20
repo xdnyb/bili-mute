@@ -1,4 +1,4 @@
-[data-bilimute-hidden],
+[data-bilimute-hidden]:not([data-bilimute-gap]),
 html[data-bilimute-badge] .dynamic-entry .trigger-icon-wrap > :is(.red-num, .red-point) {
   display: none !important;
 }
@@ -11,8 +11,41 @@ html[data-bilimute-live] .dynamic-panel-popover .dynamic-header:has(+ .living-up
   display: none !important;
 }
 
-/* Remove the outer grid cell, including asynchronously inserted live cards. */
-html[data-bilimute-home-live] .bili-feed4-layout .feed-card:has(.bili-live-card),
-html[data-bilimute-home-live] .bili-feed4-layout .bili-feed-card:has(.bili-live-card) {
+/* Hide live content during initial rendering. The grid cell itself retains its slot. */
+html[data-bilimute-home-live] .bili-live-card:not([data-bilimute-gap]),
+html[data-bilimute-home-live] .feed-card:not([data-bilimute-gap]):has(.bili-live-card),
+html[data-bilimute-home-live] .bili-feed-card:not([data-bilimute-gap]):has(.bili-live-card) {
   display: none !important;
+}
+
+[data-bilimute-order] { order: var(--bilimute-order) !important; }
+[data-bilimute-order][style*="--bilimute-top"] { margin-top: var(--bilimute-top) !important; }
+
+/* A static 16:9 cover and two caption lines. No cloned links or extra feed nodes. */
+[data-bilimute-gap] {
+  --bilimute-gray: var(--bg3, #f1f2f3);
+  pointer-events: none !important;
+  user-select: none;
+}
+[data-bilimute-gap] > * { display: none !important; }
+[data-bilimute-gap]::before, [data-bilimute-gap]::after {
+  content: "";
+  display: block;
+  background: var(--bilimute-gray);
+}
+[data-bilimute-gap]::before { aspect-ratio: 16 / 9; width: 100%; border-radius: 6px; }
+[data-bilimute-gap]::after {
+  width: 93%;
+  height: 17px;
+  margin: 10px 0 45px;
+  border-radius: 3px;
+  box-shadow: 0 22px 0 var(--bilimute-gray);
+  clip-path: polygon(0 0, 100% 0, 100% 115%, 72% 115%, 72% 240%, 0 240%);
+}
+
+/* Bring only the loading marker within the site's threshold, keeping its grid slot. */
+.recommended-container_floor-aside .container > .load-more-anchor[style*="--bilimute-lift"] {
+  translate: 0 var(--bilimute-lift) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }

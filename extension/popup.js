@@ -4,6 +4,19 @@ const form = $("form");
 const toggle = $("#enabled");
 const statusLine = $("#status");
 let settings;
+let needsLivePreference = false;
+
+// Save the inferred preference with the first edit, never on a read-only visit.
+async function save(values) {
+  if (needsLivePreference && !Object.hasOwn(values, "hideHomeLive")) {
+    const current = await storage.get(null);
+    if (!Object.hasOwn(current, "hideHomeLive")) {
+      values = {hideHomeLive:readSettings(current).hideHomeLive, ...values};
+    }
+  }
+  await storage.set(values);
+}
+
 const pending = new Map();
 $("#version").textContent = "v" + version;
 
@@ -14,7 +27,9 @@ function update(write) {
     statusLine.textContent = "";
     try {
       if (write) await write();
-      settings = readSettings(await storage.get(null));
+      const data = await storage.get(null);
+      needsLivePreference = !Object.hasOwn(data, "hideHomeLive");
+      settings = readSettings(data);
     } catch {
       statusLine.textContent = "无法访问本地存储，请重新打开插件。";
     }
@@ -33,7 +48,7 @@ async function lookup(uid) {
     const name = await getName(uid, controller.signal);
     await update(async () => {
       if (pending.get(uid) === controller && settings.users.has(uid)) {
-        await storage.set({["name:" + uid]: name});
+        await save({["name:" + uid]: name});
       }
     });
   } catch {
@@ -59,7 +74,7 @@ function createRow(uid) {
   mute.setAttribute("aria-label", "静音 UID " + uid);
   mute.onchange = () => {
     const paused = !mute.checked;
-    update(() => storage.set({["paused:" + uid]: paused}));
+    update(() => save({["paused:" + uid]: paused}));
   };
   edit.onclick = () => {
     editor.hidden = !editor.hidden;
@@ -74,7 +89,7 @@ function createRow(uid) {
     event.preventDefault();
     const note = field.value.trim();
     update(async () => {
-      await storage.set({["uid:" + uid]: note});
+      await save({["uid:" + uid]: note});
       if (!editor.hidden) edit.click();
     });
   };
@@ -82,7 +97,10 @@ function createRow(uid) {
   row.querySelector(".remove").onclick = () => {
     pending.get(uid)?.abort();
     pending.delete(uid);
-    update(() => storage.remove(["uid:" + uid, "paused:" + uid, "name:" + uid]));
+    update(async () => {
+      if (needsLivePreference && settings.users.size === 1) await save({});
+      await storage.remove(["uid:" + uid, "paused:" + uid, "name:" + uid]);
+    });
   };
   return row;
 }
@@ -118,7 +136,7 @@ const switches = ["enabled", "hideBadge", "hideLive", "hideHomeLive"].map(key =>
 for (const [input, key] of switches) {
   input.onchange = () => {
     const value = input.checked;
-    update(() => storage.set({[key]: value}));
+    update(() => save({[key]: value}));
   };
 }
 
@@ -132,7 +150,7 @@ form.onsubmit = event => {
   }
   form.querySelector("button").disabled = true;
   update(async () => {
-    await storage.set({ ["uid:" + uid]: "" });
+    await save({ ["uid:" + uid]: "" });
     form.reset();
   }).then(() => {
     if (settings.users.has(uid)) lookup(uid);
@@ -155,7 +173,7 @@ $("#importList").onclick = () => {
     let plan;
     try { plan = importBackup(text, readSettings(await storage.get(null))); }
     catch (error) { message.textContent = error.message; return; }
-    if (plan.count) await storage.set(plan.data);
+    if (plan.count) await save(plan.data);
     message.textContent = "新增 " + plan.count + " 人，重复 UID 已跳过。";
     if (plan.count) box.value = "";
   });

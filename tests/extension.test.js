@@ -110,7 +110,7 @@ test("popup stores literal notes, rejects duplicates, persists switch and remove
   assert.equal(reopened.$("#enabled").checked,false);
   reopened.$(".remove").click();
   await tick();
-  assert.deepEqual(data,{enabled:false});
+  assert.deepEqual(data,{enabled:false,hideHomeLive:false});
 });
 
 const preview = `
@@ -294,7 +294,7 @@ test("fetches only submitted UID without cookies and keeps edit and pause state"
   assert.equal(data["name:42"],"<b>昵称</b>");
   $(".remove").click();
   await tick();
-  assert.deepEqual(data,{});
+  assert.deepEqual(data,{hideHomeLive:false});
 });
 
 test("failed or wrong nickname never blocks muting, late response cannot restore a removed record", async () => {
@@ -316,5 +316,5 @@ test("failed or wrong nickname never blocks muting, late response cannot restore
   await tick();
   resolve(cardResponse(42,"已移除"));
   await tick();
-  assert.deepEqual(data,{});
+  assert.deepEqual(data,{hideHomeLive:false});
 });
