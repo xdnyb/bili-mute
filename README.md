@@ -6,12 +6,14 @@ BiliMute 为 B 站网页添加了「不看」功能，支持自定义静音名�
 
 所有静音设置均保存在本地，不会修改你的 B 站账号数据。
 
-## 下载 v0.3.1
+## 下载最新版
+
+[查看最新版本和更新说明](https://github.com/xdnyb/bili-mute/releases/latest)
 
 | 浏览器 | 下载 | 安装方式 |
 | --- | --- | --- |
-| Chrome 桌面版 | [Chrome 扩展包](https://github.com/xdnyb/bili-mute/releases/download/v0.3.1-chrome/BiliMute-Chrome-v0.3.1.zip) | [加载已解压的扩展程序](#chrome) |
-| Safari（macOS） | [Safari 脚本包](https://github.com/xdnyb/bili-mute/releases/download/v0.3.1-safari/BiliMute-Safari-v0.3.1.zip) | [通过 Userscripts 安装](#safari) |
+| Chrome 桌面版 | [下载 Chrome 版](https://github.com/xdnyb/bili-mute/releases/latest/download/BiliMute-Chrome.zip) | [加载已解压的扩展程序](#chrome) |
+| Safari（macOS） | [下载 Safari 版](https://github.com/xdnyb/bili-mute/releases/latest/download/BiliMute-Safari.zip) | [通过 Userscripts 安装](#safari) |
 
 两个版本都有相同的「不看」面板。只需下载对应浏览器的一个 ZIP。GitHub 自动列出的两份 Source code 是项目源码，安装时可以跳过。**升级或换浏览器前，请先[备份名单](#名单和隐私)。**
 
