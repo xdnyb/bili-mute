@@ -49,3 +49,15 @@ html[data-bilimute-home-live] .bili-feed-card:not([data-bilimute-gap]):has(.bili
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Keep the native orange background, label, hit area and click handler. */
+[data-bilimute-dynamic-icon] > .icon-bg__dynamic > .icon-bg--up {
+  display: none !important;
+}
+[data-bilimute-dynamic-icon] > .icon-bg__dynamic::after {
+  content: "";
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M11 11H1.83a4.585 4.125 0 0 0 9.17 0V1.83a4.125 4.585 0 0 0 0 9.17h9.17a4.585 4.125 0 0 0-9.17 0v9.17a4.125 4.585 0 0 0 0-9.17Z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");
+}

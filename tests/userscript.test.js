@@ -476,3 +476,43 @@ test("upgrade honors saved live settings and preserves the old default after rem
     w.close();
   }
 });
+
+test("home dynamic entrance restores only a confirmed muted avatar and keeps the link", async () => {
+  const {w,launch,$} = openPage({"bilimute.settings.v1":{"uid:42":""}}, "www.bilibili.com");
+  const root = w.document.querySelector("main");
+  root.innerHTML = '<div class="channel-icons"><a class="channel-icons__item" href="//t.bilibili.com"><div class="icon-bg icon-bg__dynamic"><img class="icon-bg--up" src="a"></div><span>动态</span></a></div>';
+  const link = root.querySelector("a");
+  const img = root.querySelector("img");
+  const msg = {first_navigation_id:"dynamic", dynamic_btn_type:"dynamic", up_mid:42};
+  const node = {el:link,dirs:[{value:{msg}}]};
+  root._vnode = {component:{subTree:{el:root.firstChild,children:[{component:{subTree:node}}]}}};
+  const hidden = () => w.getComputedStyle(img).display === "none";
+  await tick();
+  assert.ok(hidden());
+  assert.equal(link.href,"https://t.bilibili.com/");
+  assert.equal(link.textContent,"动态");
+  assert.notEqual(w.getComputedStyle(link).display,"none");
+  msg.up_mid = "99";
+  img.src = "b";
+  await tick();
+  assert.ok(!hidden());
+  msg.up_mid = "42";
+  img.src = "c";
+  await tick();
+  assert.ok(hidden());
+  launch();
+  await tick();
+  for (const control of [".mute","#enabled"]) {
+    $(control).click();
+    await tick();
+    assert.ok(!hidden());
+    $(control).click();
+    await tick();
+    assert.ok(hidden());
+  }
+  delete msg.up_mid;
+  img.src = "d";
+  await tick();
+  assert.ok(!hidden());
+  w.close();
+});

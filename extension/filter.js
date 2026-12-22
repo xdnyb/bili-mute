@@ -16,10 +16,12 @@ function startFilter(storage, resolveRoom = fetchRoomUid) {
   let hideHomeLive = false;
   const rows = [preview, liveTile];
   if (location.hostname === "t.bilibili.com") rows.push(feed, up, live);
-  if (home) rows.push(homeCell);
+  const entrance = ".channel-icons > a.channel-icons__item";
+  const restored = "data-bilimute-dynamic-icon";
+  if (home) rows.push(homeCell, entrance);
   const selector = rows.join(",");
   const marker = "data-bilimute-hidden";
-  const tracked = selector + ",[" + marker + "]";
+  const tracked = selector + ",[" + marker + "],[" + restored + "]";
   let muted = new Set();
   let generation = 0;
   let hideLive = false;
@@ -220,6 +222,12 @@ function startFilter(storage, resolveRoom = fetchRoomUid) {
 
   function apply(card, retry = true) {
     if (!card.isConnected) return;
+    if (home && (card.matches(entrance) || card.hasAttribute(restored))) {
+      const avatar = card.querySelector(":scope > .icon-bg__dynamic > .icon-bg--up");
+      const uid = muted.size && avatar ? pageUid(card) : null;
+      card.toggleAttribute(restored, muted.has(uid));
+      return;
+    }
     if (home && card.matches(homeCell)) {
       const grid = card.parentElement?.matches(gridSelector) ? card.parentElement : null;
       const wasGap = card.hasAttribute(gap);
@@ -243,6 +251,11 @@ function startFilter(storage, resolveRoom = fetchRoomUid) {
     const dirty = new Set();
     for (const record of records) {
       if (home && record.type === "childList" && record.target.matches?.(gridSelector)) schedule(record.target);
+      if (record.attributeName === "src" || record.attributeName === "srcset") {
+        const link = record.target.closest(entrance);
+        if (link) dirty.add(link);
+        continue;
+      }
       const parent = record.target.closest?.(selector);
       if (parent) dirty.add(parent);
       if (record.target.hasAttribute?.(marker)) dirty.add(record.target);
@@ -275,7 +288,7 @@ function startFilter(storage, resolveRoom = fetchRoomUid) {
     document.documentElement?.toggleAttribute("data-bilimute-badge", settings.enabled && settings.hideBadge);
     observer.disconnect();
     if (muted.size || hideHomeLive) observer.observe(document, {
-      childList: true, subtree: true, attributes: true, attributeFilter: ["data-mid", "data-orig", "href", "data-mod", "data-idx"]
+      childList: true, subtree: true, attributes: true, attributeFilter: ["data-mid", "data-orig", "href", "data-mod", "data-idx", ...(home ? ["src", "srcset"] : [])]
     });
     document.querySelectorAll(tracked).forEach(card => apply(card));
     if (home) document.querySelectorAll(gridSelector).forEach(schedule);
