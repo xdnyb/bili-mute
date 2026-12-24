@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BiliMute · 静音关注",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "在 B 站导航栏添加「不看」，隐藏指定 UP 主的动态和直播，保留关注关系。",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],
